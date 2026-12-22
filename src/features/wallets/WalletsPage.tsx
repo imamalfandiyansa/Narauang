@@ -20,6 +20,7 @@ import {
   Switch,
 } from '../../components/ui';
 import { formatCurrency, formatIDR, formatUSD } from '../../lib/currency';
+import { subscribeDataChanged } from '../../lib/dataEvents';
 import { useRepository } from '../../repositories/RepositoryContext';
 import type { Wallet } from '../../types';
 import {
@@ -61,6 +62,14 @@ export function WalletsPage() {
 
   useEffect(() => {
     void loadWallets();
+  }, [loadWallets]);
+
+  useEffect(() => {
+    return subscribeDataChanged((domain) => {
+      if (domain === 'transactions' || domain === 'wallets' || domain === 'all') {
+        void loadWallets();
+      }
+    });
   }, [loadWallets]);
 
   const activeWallets = useMemo(

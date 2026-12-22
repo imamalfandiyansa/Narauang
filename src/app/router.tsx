@@ -7,8 +7,6 @@ import {
   Routes,
 } from 'react-router-dom';
 import {
-  ArrowLeftRight,
-  CalendarDays,
   CheckCircle2,
   LayoutDashboard,
   LogOut,
@@ -31,7 +29,9 @@ import {
 } from '../components/ui';
 import { useAuth } from '../features/auth/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
+import { CalendarPage } from '../features/calendar/CalendarPage';
 import { CategoriesPage } from '../features/categories/CategoriesPage';
+import { TransactionsPage } from '../features/transactions/TransactionsPage';
 import { WalletsPage } from '../features/wallets/WalletsPage';
 import {
   DEFAULT_USD_TO_IDR_RATE,
@@ -397,28 +397,8 @@ export function AppRouter() {
           }
         >
           <Route index element={<HomePlaceholderPage />} />
-          <Route
-            path="/transactions"
-            element={
-              <FeaturePlaceholderPage
-                title="Transaksi"
-                phaseLabel="Target: Fase 3"
-                icon={<ArrowLeftRight className="h-6 w-6" />}
-                description="Daftar transaksi lengkap dengan pencarian, filter dompet/tipe/tanggal, serta edit & hapus transaksi termasuk transfer lintas mata uang."
-              />
-            }
-          />
-          <Route
-            path="/calendar"
-            element={
-              <FeaturePlaceholderPage
-                title="Kalender Arus Kas"
-                phaseLabel="Target: Fase 3"
-                icon={<CalendarDays className="h-6 w-6" />}
-                description="Kalender arus kas 1 bulan penuh untuk melihat pemasukan, pengeluaran, penanda No-Spend Day, dan rincian transaksi per tanggal."
-              />
-            }
-          />
+          <Route path="/transactions" element={<TransactionsPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route
             path="/analytics"
             element={

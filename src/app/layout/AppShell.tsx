@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Moon, Sun, Wallet } from 'lucide-react';
-import { Badge, Button, Modal } from '../../components/ui';
+import { Button } from '../../components/ui';
+import { TransactionFormModal } from '../../features/transactions/TransactionFormModal';
 import { useTheme } from '../ThemeProvider';
 import { BottomNav } from './BottomNav';
 import { DemoBanner } from './DemoBanner';
@@ -49,31 +50,10 @@ export function AppShell() {
 
       <BottomNav onOpenQuickAdd={() => setIsQuickAddOpen(true)} />
 
-      <Modal
+      <TransactionFormModal
         isOpen={isQuickAddOpen}
         onClose={() => setIsQuickAddOpen(false)}
-        title="Catat Transaksi Cepat"
-        description="Form Pemasukan, Pengeluaran, dan Transfer lintas mata uang (IDR/USD)."
-        footer={
-          <Button variant="primary" onClick={() => setIsQuickAddOpen(false)}>
-            Mengerti
-          </Button>
-        }
-      >
-        <div className="space-y-3 text-sm text-secondary">
-          <div className="flex items-center gap-2">
-            <Badge variant="accent">Fase 1 — Pondasi</Badge>
-            <Badge variant="neutral">Akan aktif di Fase 3</Badge>
-          </div>
-          <p className="leading-relaxed">
-            Tombol cepat ini sudah terhubung dari Sidebar Desktop dan tombol{' '}
-            <span className="font-semibold text-primary">+</span> di Bottom Bar
-            Mobile. Form transaksi lengkap beserta pembaruan saldo dompet akan
-            diimplementasikan pada{' '}
-            <span className="font-semibold text-primary">Fase 3</span>.
-          </p>
-        </div>
-      </Modal>
+      />
     </div>
   );
 }
