@@ -17,9 +17,7 @@ import {
   PieChart,
   Sparkles,
   Sun,
-  Tags,
   Trophy,
-  Wallet,
 } from 'lucide-react';
 import {
   Badge,
@@ -33,6 +31,8 @@ import {
 } from '../components/ui';
 import { useAuth } from '../features/auth/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
+import { CategoriesPage } from '../features/categories/CategoriesPage';
+import { WalletsPage } from '../features/wallets/WalletsPage';
 import {
   DEFAULT_USD_TO_IDR_RATE,
   formatExchangeRate,
@@ -430,28 +430,8 @@ export function AppRouter() {
               />
             }
           />
-          <Route
-            path="/wallets"
-            element={
-              <FeaturePlaceholderPage
-                title="Dompet"
-                phaseLabel="Target: Fase 2"
-                icon={<Wallet className="h-6 w-6" />}
-                description="Kelola dompet IDR dan USD, saldo awal, pengarsipan dompet, dan aksi transfer antar dompet."
-              />
-            }
-          />
-          <Route
-            path="/categories"
-            element={
-              <FeaturePlaceholderPage
-                title="Kategori"
-                phaseLabel="Target: Fase 2 & 4"
-                icon={<Tags className="h-6 w-6" />}
-                description="Kelola Kategori Induk & Sub-Kategori (2 tingkat) beserta ikon, warna, dan panel rincian pengeluaran per sub-kategori."
-              />
-            }
-          />
+          <Route path="/wallets" element={<WalletsPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
           <Route
             path="/achievements"
             element={
