@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0E7C52" />
+    <meta
+      name="description"
+      content="Narauang — Aplikasi manajemen keuangan pribadi dual-currency (IDR & USD), analitik terfilter, dan gamifikasi harian."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Narauang — Manajemen Keuangan Pribadi</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('narauang_theme_v1');
+          var theme = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var isDark = theme === 'dark' || (theme === 'system' && prefersDark);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
