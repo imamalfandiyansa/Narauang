@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CornerDownRight,
+  Layers,
   Pencil,
   Plus,
   Tags as TagsIcon,
@@ -16,12 +17,14 @@ import {
   CategoryIcon,
   Modal,
 } from '../../components/ui';
+import { emitDataChanged } from '../../lib/dataEvents';
 import { useRepository } from '../../repositories/RepositoryContext';
 import type { Category, CategoryType, CategoryWithChildren } from '../../types';
 import {
   CategoryFormModal,
   type CategoryFormSubmitPayload,
 } from './CategoryFormModal';
+import { SubcategoryBreakdown } from './SubcategoryBreakdown';
 
 interface DeleteTarget {
   category: Category;
@@ -36,6 +39,9 @@ export function CategoriesPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  const [activeView, setActiveView] = useState<'manage' | 'breakdown'>(
+    'manage',
+  );
   const [activeTab, setActiveTab] = useState<CategoryType>('expense');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -139,6 +145,7 @@ export function CategoriesPage() {
       await repository.categories.update(payload.id, payload.dto);
       setStatusMessage('Perubahan kategori berhasil disimpan.');
     }
+    emitDataChanged('categories');
     await loadCategories();
   };
 
@@ -152,6 +159,7 @@ export function CategoriesPage() {
       await repository.categories.delete(deleteTarget.category.id);
       setDeleteTarget(null);
       setStatusMessage(`Kategori "${targetName}" berhasil dihapus.`);
+      emitDataChanged('categories');
       await loadCategories();
     } catch (err) {
       setErrorMessage(
@@ -186,8 +194,47 @@ export function CategoriesPage() {
         </Button>
       </div>
 
-      {/* Segmented Pill Tabs: Pengeluaran vs Pemasukan */}
+      {/* Mode Switcher: Kelola Kategori vs Rincian Sub-Kategori */}
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Mode halaman kategori"
+          className="inline-flex items-center p-1 rounded-full bg-surface-elevated border border-border-subtle"
+        >
+          <button
+            role="tab"
+            type="button"
+            aria-selected={activeView === 'manage'}
+            onClick={() => setActiveView('manage')}
+            className={[
+              'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 cursor-pointer',
+              activeView === 'manage'
+                ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
+                : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+            ].join(' ')}
+          >
+            <TagsIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Kelola Kategori</span>
+          </button>
+
+          <button
+            role="tab"
+            type="button"
+            aria-selected={activeView === 'breakdown'}
+            onClick={() => setActiveView('breakdown')}
+            className={[
+              'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 cursor-pointer',
+              activeView === 'breakdown'
+                ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
+                : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+            ].join(' ')}
+          >
+            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Rincian Sub-Kategori</span>
+          </button>
+        </div>
+
+        {/* Segmented Pill Tabs: Pengeluaran vs Pemasukan */}
         <div
           role="tablist"
           aria-label="Filter tipe kategori"
@@ -208,25 +255,28 @@ export function CategoriesPage() {
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.value)}
                 className={[
-                  'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-2 cursor-pointer',
+                  'px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-2 cursor-pointer',
                   active
                     ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
                     : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
                 ].join(' ')}
               >
                 <span>{tab.label}</span>
-                <span className="text-[11px] font-numeric px-1.5 py-0.5 rounded-full bg-surface-elevated text-secondary">
-                  {tab.count}
-                </span>
+                {activeView === 'manage' && (
+                  <span className="text-[11px] font-numeric px-1.5 py-0.5 rounded-full bg-surface-elevated text-secondary">
+                    {tab.count}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-
-        <p className="text-xs text-muted font-numeric">
-          {visibleParents.length} kategori induk ditampilkan
-        </p>
       </div>
+
+      {activeView === 'breakdown' ? (
+        <SubcategoryBreakdown targetType={activeTab} />
+      ) : (
+        <>
 
       {/* Notifikasi Error / Status */}
       {errorMessage && (
@@ -428,6 +478,8 @@ export function CategoriesPage() {
             </Card>
           ))}
         </div>
+      )}
+        </>
       )}
 
       {/* Modal Tambah / Edit Kategori */}

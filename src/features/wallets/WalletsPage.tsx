@@ -20,8 +20,9 @@ import {
   Switch,
 } from '../../components/ui';
 import { formatCurrency, formatIDR, formatUSD } from '../../lib/currency';
-import { subscribeDataChanged } from '../../lib/dataEvents';
+import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
 import { useRepository } from '../../repositories/RepositoryContext';
+import { evaluateAndSyncGamification } from '../../services/gamificationService';
 import type { Wallet } from '../../types';
 import {
   WALLET_TYPE_LABELS,
@@ -115,11 +116,26 @@ export function WalletsPage() {
     setStatusMessage(null);
     if (payload.mode === 'create') {
       await repository.wallets.create(payload.dto);
-      setStatusMessage(`Dompet "${payload.dto.name}" berhasil ditambahkan.`);
+      let badgeNotice = '';
+      try {
+        const gamiResult = await evaluateAndSyncGamification(repository);
+        if (gamiResult.newlyUnlockedBadges.length > 0) {
+          badgeNotice = ` Badge baru terbuka: ${gamiResult.newlyUnlockedBadges
+            .map((b) => b.name)
+            .join(', ')}!`;
+        }
+        emitDataChanged('gamification');
+      } catch {
+        // Jangan gagalkan pembuatan dompet jika evaluasi badge terkendala
+      }
+      setStatusMessage(
+        `Dompet "${payload.dto.name}" berhasil ditambahkan.${badgeNotice}`,
+      );
     } else {
       await repository.wallets.update(payload.id, payload.dto);
       setStatusMessage('Perubahan dompet berhasil disimpan.');
     }
+    emitDataChanged('wallets');
     await loadWallets();
   };
 

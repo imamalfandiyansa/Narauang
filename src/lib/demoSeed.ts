@@ -518,8 +518,8 @@ export function createDemoSeedData(): DemoDatabaseState {
       wallet_id: 'demo-wallet-cash',
       category_id: 'cat-food-daily',
       amount: 48_000,
-      daysAgo: 0,
-      note: 'Sarapan & makan siang hari ini',
+      daysAgo: 1,
+      note: 'Sarapan & makan siang kemarin',
     },
   ];
 
@@ -579,7 +579,7 @@ export function createDemoSeedData(): DemoDatabaseState {
     updated_at: nowIso,
   };
 
-  // 5. Data Gamifikasi (Check-in, Streak 4 hari, 1 No-Spend Day, 3 Badge terbuka)
+  // 5. Data Gamifikasi (Check-in 3 hari terakhir hingga kemarin, hari ini siap check-in/No-Spend Day)
   const dailyCheckins: DailyCheckin[] = [
     {
       id: 'demo-checkin-1',
@@ -601,14 +601,6 @@ export function createDemoSeedData(): DemoDatabaseState {
       id: 'demo-checkin-3',
       user_id: DEMO_USER_ID,
       checkin_date: addDays(today, -1),
-      source: 'transaction',
-      xp_earned: 10,
-      created_at: nowIso,
-    },
-    {
-      id: 'demo-checkin-4',
-      user_id: DEMO_USER_ID,
-      checkin_date: today,
       source: 'transaction',
       xp_earned: 10,
       created_at: nowIso,
@@ -638,11 +630,11 @@ export function createDemoSeedData(): DemoDatabaseState {
 
   const gamificationProfile: GamificationProfile = {
     user_id: DEMO_USER_ID,
-    xp: 205,
-    level: 3,
-    current_streak: 4,
+    xp: 195,
+    level: 2,
+    current_streak: 3,
     longest_streak: 6,
-    last_checkin_date: today,
+    last_checkin_date: addDays(today, -1),
     total_no_spend_days: 1,
     streak_freezes_available: 1,
     created_at: nowIso,

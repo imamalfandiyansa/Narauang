@@ -3,6 +3,8 @@ import {
   DEFAULT_USD_TO_IDR_RATE,
   roundMoney,
 } from '../lib/currency';
+import { emitDataChanged } from '../lib/dataEvents';
+import { recordTransactionCheckin } from './gamificationService';
 import type {
   AnalyticsCurrencyFilter,
   CalendarDaySummary,
@@ -155,7 +157,17 @@ export async function createTransaction(
 ): Promise<Transaction> {
   const wallets = await repository.wallets.getAll(true);
   const validated = validateAndNormalizeTransactionDTO(dto, wallets);
-  return repository.transactions.create(validated);
+  const created = await repository.transactions.create(validated);
+
+  // Otomatis catat check-in harian & evaluasi streak/XP/badge (Opsi A — Service Layer)
+  try {
+    await recordTransactionCheckin(repository);
+    emitDataChanged('gamification');
+  } catch {
+    // Jangan batalkan transaksi yang sudah tersimpan jika evaluasi gamifikasi mengalami kendala jaringan
+  }
+
+  return created;
 }
 
 export async function updateTransaction(

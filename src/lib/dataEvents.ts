@@ -1,4 +1,10 @@
-export type DataEventDomain = 'transactions' | 'wallets' | 'categories' | 'all';
+export type DataEventDomain =
+  | 'transactions'
+  | 'wallets'
+  | 'categories'
+  | 'preferences'
+  | 'gamification'
+  | 'all';
 
 type DataEventListener = (domain: DataEventDomain) => void;
 
