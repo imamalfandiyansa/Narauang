@@ -29,6 +29,7 @@ export function RecentTransactionsWidget({
       <TransactionList
         transactions={recentFive}
         groupByDate={false}
+        compact
         emptyTitle="Belum ada transaksi"
         emptyDescription="Catat transaksi pertamamu lewat tombol + untuk melihat riwayat terbaru di sini."
       />

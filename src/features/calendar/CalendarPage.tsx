@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import { useToast } from '../../app/ToastProvider';
 import { Badge, Button, Card, Modal } from '../../components/ui';
 import {
   DEFAULT_USD_TO_IDR_RATE,
@@ -41,6 +42,7 @@ const CURRENCY_FILTER_TABS: {
 
 export function CalendarPage() {
   const repository = useRepository();
+  const { showToast } = useToast();
   const today = getTodayDateString();
 
   const [referenceDate, setReferenceDate] = useState(today);
@@ -211,6 +213,11 @@ export function CalendarPage() {
       await deleteTransaction(repository, deletingTx.id);
       setDeletingTx(null);
       emitDataChanged('transactions');
+      showToast({
+        title: 'Transaksi dihapus',
+        description: 'Saldo dompet telah otomatis dipulihkan.',
+        variant: 'info',
+      });
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Gagal menghapus transaksi.',
@@ -333,9 +340,9 @@ export function CalendarPage() {
         </div>
       )}
 
-      {/* Grid Kalender 1 Bulan + Panel Rincian Tanggal */}
+      {/* Grid Kalender 1 Bulan + Panel Rincian Tanggal (proporsi 7/5 lega di desktop) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-7 xl:col-span-8 min-w-0">
+        <div className="lg:col-span-7 min-w-0">
           <CashflowCalendar
             mode="month"
             referenceDate={referenceDate}
@@ -349,7 +356,7 @@ export function CalendarPage() {
           />
         </div>
 
-        <div className="lg:col-span-5 xl:col-span-4 min-w-0">
+        <div className="lg:col-span-5 min-w-0">
           <DayTransactionsPanel
             selectedDate={selectedDate}
             transactions={selectedDayTransactions}

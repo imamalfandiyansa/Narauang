@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button } from '../../components/ui';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useRepository } from '../../repositories/RepositoryContext';
 import { useTheme } from '../ThemeProvider';
 
 export interface SidebarProps {
@@ -34,7 +35,14 @@ const DESKTOP_NAV_ITEMS = [
 
 export function Sidebar({ onOpenQuickAdd }: SidebarProps) {
   const { user, mode, signOut } = useAuth();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const repository = useRepository();
+  const { resolvedTheme, setTheme } = useTheme();
+
+  const handleToggleTheme = () => {
+    const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    void repository.preferences.update({ theme: nextTheme }).catch(() => {});
+  };
 
   const initials = (user?.displayName ?? 'N')
     .split(' ')
@@ -64,7 +72,7 @@ export function Sidebar({ onOpenQuickAdd }: SidebarProps) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={toggleTheme}
+            onClick={handleToggleTheme}
             aria-label="Ubah tema tampilan"
             title={
               resolvedTheme === 'dark'

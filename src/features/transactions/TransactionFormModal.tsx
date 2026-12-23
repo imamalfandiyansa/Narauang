@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeftRight, Calculator, RefreshCw } from 'lucide-react';
+import { useToast } from '../../app/ToastProvider';
 import {
   Badge,
   Button,
@@ -21,7 +22,7 @@ import { emitDataChanged } from '../../lib/dataEvents';
 import { getTodayDateString } from '../../lib/date';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
-  createTransaction,
+  createTransactionWithGamification,
   updateTransaction,
 } from '../../services/transactionService';
 import type {
@@ -58,6 +59,7 @@ export function TransactionFormModal({
   onSaved,
 }: TransactionFormModalProps) {
   const repository = useRepository();
+  const { showToast, showBadgeToast } = useToast();
   const isEditing = Boolean(transaction);
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
@@ -372,9 +374,30 @@ export function TransactionFormModal({
 
     setIsSubmitting(true);
     try {
-      const saved = transaction
-        ? await updateTransaction(repository, transaction.id, dto)
-        : await createTransaction(repository, dto);
+      let saved: Transaction;
+      if (transaction) {
+        saved = await updateTransaction(repository, transaction.id, dto);
+        showToast({
+          title: 'Transaksi diperbarui',
+          description: 'Saldo dompet telah otomatis disesuaikan ulang.',
+          variant: 'success',
+        });
+      } else {
+        const result = await createTransactionWithGamification(repository, dto);
+        saved = result.transaction;
+        showToast({
+          title: 'Transaksi tersimpan',
+          description:
+            result.gamification?.xpAdded && result.gamification.xpAdded > 0
+              ? `Check-in tercatat (+${result.gamification.xpAdded} XP).`
+              : 'Saldo dompet telah otomatis diperbarui.',
+          variant: 'success',
+        });
+
+        for (const badge of result.gamification?.newlyUnlockedBadges ?? []) {
+          showBadgeToast(badge.name, badge.xp_reward);
+        }
+      }
 
       emitDataChanged('transactions');
       if (onSaved) {

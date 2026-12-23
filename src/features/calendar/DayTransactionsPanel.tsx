@@ -109,6 +109,7 @@ export function DayTransactionsPanel({
         transactions={transactions}
         isLoading={isLoading}
         groupByDate={false}
+        compact
         onEdit={onEditTransaction}
         onDelete={onDeleteTransaction}
         emptyTitle="Tidak ada transaksi"

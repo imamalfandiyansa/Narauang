@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LayoutGrid, SlidersHorizontal, Trophy } from 'lucide-react';
+import { LayoutGrid, SlidersHorizontal } from 'lucide-react';
+import { useToast } from '../../app/ToastProvider';
 import { Button, Card } from '../../components/ui';
 import { DEFAULT_USD_TO_IDR_RATE } from '../../lib/currency';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
@@ -43,6 +44,7 @@ const WIDGET_COL_SPANS: Record<HomeWidgetId, string> = {
 export function HomePage() {
   const repository = useRepository();
   const { user } = useAuth();
+  const { showToast, showBadgeToast } = useToast();
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [transactions, setTransactions] = useState<TransactionWithRelations[]>(
@@ -56,7 +58,6 @@ export function HomePage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
-  const [badgeToast, setBadgeToast] = useState<string | null>(null);
   const [isMarkingNoSpend, setIsMarkingNoSpend] = useState(false);
   const [noSpendFeedback, setNoSpendFeedback] = useState<string | null>(null);
   const [noSpendError, setNoSpendError] = useState<string | null>(null);
@@ -129,16 +130,16 @@ export function HomePage() {
     });
     setPreferences(updated);
     emitDataChanged('preferences');
+    showToast({
+      title: 'Susunan Home tersimpan',
+      description: 'Tampilan dashboard diperbarui sesuai pilihanmu.',
+      variant: 'success',
+    });
 
     try {
       const gamiResult = await evaluateAndSyncGamification(repository);
-      if (gamiResult.newlyUnlockedBadges.length > 0) {
-        const names = gamiResult.newlyUnlockedBadges
-          .map((b) => b.name)
-          .join(', ');
-        setBadgeToast(
-          `Badge baru terbuka: ${names} (+${gamiResult.xpAdded} XP)!`,
-        );
+      for (const badge of gamiResult.newlyUnlockedBadges) {
+        showBadgeToast(badge.name, badge.xp_reward);
       }
       emitDataChanged('gamification');
     } catch {
@@ -152,24 +153,36 @@ export function HomePage() {
     setNoSpendError(null);
     try {
       const result = await markNoSpendDay(repository);
-      if (result.newlyUnlockedBadges.length > 0) {
-        const names = result.newlyUnlockedBadges.map((b) => b.name).join(', ');
-        setBadgeToast(
-          `Badge baru terbuka: ${names} (+${result.xpAdded} XP)!`,
-        );
+      if (result.xpAdded > 0) {
+        showToast({
+          title: 'No-Spend Day tercatat!',
+          description: `Streak kini ${result.profile.current_streak} hari (+${result.xpAdded} XP).`,
+          variant: 'success',
+        });
+      } else {
+        showToast({
+          title: 'No-Spend Day sudah tercatat',
+          description: 'Hari tanpa pengeluaran hari ini sudah aktif.',
+          variant: 'info',
+        });
       }
-      setNoSpendFeedback(
-        result.xpAdded > 0
-          ? `No-Spend Day tercatat! Streak ${result.profile.current_streak} hari (+${result.xpAdded} XP).`
-          : 'No-Spend Day hari ini sudah tercatat.',
-      );
+
+      for (const badge of result.newlyUnlockedBadges) {
+        showBadgeToast(badge.name, badge.xp_reward);
+      }
+
       emitDataChanged('gamification');
     } catch (err) {
-      setNoSpendError(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Gagal mencatat No-Spend Day hari ini.',
-      );
+          : 'Gagal mencatat No-Spend Day hari ini.';
+      setNoSpendError(msg);
+      showToast({
+        title: 'Tidak dapat klaim No-Spend Day',
+        description: msg,
+        variant: 'error',
+      });
     } finally {
       setIsMarkingNoSpend(false);
     }
@@ -247,30 +260,6 @@ export function HomePage() {
           Atur Home
         </Button>
       </div>
-
-      {/* Notifikasi Badge Baru Terbuka */}
-      {badgeToast && (
-        <div
-          role="status"
-          className="bg-surface border-[1.5px] border-border-strong shadow-[var(--shadow-neo-hover)] rounded-xl px-4 py-3 flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-streak-soft text-streak flex items-center justify-center shrink-0">
-              <Trophy className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <p className="text-xs sm:text-sm font-semibold text-primary">
-              {badgeToast}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setBadgeToast(null)}
-            className="text-xs font-semibold text-accent hover:underline cursor-pointer shrink-0"
-          >
-            Tutup
-          </button>
-        </div>
-      )}
 
       {errorMessage && (
         <div

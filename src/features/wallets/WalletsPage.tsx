@@ -8,6 +8,7 @@ import {
   Trash2,
   Wallet as WalletIcon,
 } from 'lucide-react';
+import { useToast } from '../../app/ToastProvider';
 import {
   Badge,
   Button,
@@ -32,6 +33,7 @@ import {
 
 export function WalletsPage() {
   const repository = useRepository();
+  const { showToast, showBadgeToast } = useToast();
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -116,24 +118,27 @@ export function WalletsPage() {
     setStatusMessage(null);
     if (payload.mode === 'create') {
       await repository.wallets.create(payload.dto);
-      let badgeNotice = '';
+      showToast({
+        title: 'Dompet ditambahkan',
+        description: `"${payload.dto.name}" (${payload.dto.currency}) siap digunakan.`,
+        variant: 'success',
+      });
       try {
         const gamiResult = await evaluateAndSyncGamification(repository);
-        if (gamiResult.newlyUnlockedBadges.length > 0) {
-          badgeNotice = ` Badge baru terbuka: ${gamiResult.newlyUnlockedBadges
-            .map((b) => b.name)
-            .join(', ')}!`;
+        for (const badge of gamiResult.newlyUnlockedBadges) {
+          showBadgeToast(badge.name, badge.xp_reward);
         }
         emitDataChanged('gamification');
       } catch {
         // Jangan gagalkan pembuatan dompet jika evaluasi badge terkendala
       }
-      setStatusMessage(
-        `Dompet "${payload.dto.name}" berhasil ditambahkan.${badgeNotice}`,
-      );
     } else {
       await repository.wallets.update(payload.id, payload.dto);
-      setStatusMessage('Perubahan dompet berhasil disimpan.');
+      showToast({
+        title: 'Dompet diperbarui',
+        description: 'Perubahan dompet berhasil disimpan.',
+        variant: 'success',
+      });
     }
     emitDataChanged('wallets');
     await loadWallets();
@@ -146,11 +151,14 @@ export function WalletsPage() {
     try {
       await repository.wallets.update(wallet.id, { is_archived: archive });
       setPendingActionWallet(null);
-      setStatusMessage(
-        archive
-          ? `Dompet "${wallet.name}" telah diarsipkan. Riwayat transaksinya tetap aman.`
-          : `Dompet "${wallet.name}" berhasil dipulihkan ke daftar aktif.`,
-      );
+      showToast({
+        title: archive ? 'Dompet diarsipkan' : 'Dompet dipulihkan',
+        description: archive
+          ? `"${wallet.name}" disembunyikan, riwayat transaksinya tetap aman.`
+          : `"${wallet.name}" kembali muncul di daftar dompet aktif.`,
+        variant: 'info',
+      });
+      emitDataChanged('wallets');
       await loadWallets();
     } catch (err) {
       setErrorMessage(
@@ -172,7 +180,12 @@ export function WalletsPage() {
       const targetName = pendingActionWallet.name;
       await repository.wallets.delete(pendingActionWallet.id);
       setPendingActionWallet(null);
-      setStatusMessage(`Dompet "${targetName}" telah dihapus secara permanen.`);
+      showToast({
+        title: 'Dompet dihapus permanen',
+        description: `"${targetName}" beserta transaksinya telah dihapus.`,
+        variant: 'info',
+      });
+      emitDataChanged('wallets');
       await loadWallets();
     } catch (err) {
       setErrorMessage(

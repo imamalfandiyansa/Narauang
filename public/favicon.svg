@@ -1,10 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect x="4" y="4" width="54" height="54" rx="14" fill="#142E22" transform="translate(3 3)" />
-  <rect x="4" y="4" width="54" height="54" rx="14" fill="#0E7C52" stroke="#142E22" stroke-width="3" />
+  <rect width="64" height="64" rx="16" fill="#F4F7F4" />
+  <rect x="9" y="9" width="48" height="48" rx="13" fill="#142E22" />
+  <rect x="6" y="6" width="48" height="48" rx="13" fill="#0E7C52" stroke="#142E22" stroke-width="2.5" />
   <path
-    d="M19 42V22C19 19.8 20.8 18 23 18H40C42.2 18 44 19.8 44 22V25H35C32.2 25 30 27.2 30 30V34C30 36.8 32.2 39 35 39H44V42C44 44.2 42.2 46 40 46H23C20.8 46 19 44.2 19 42Z"
+    d="M16 40V22C16 19.8 17.8 18 20 18H39C41.2 18 43 19.8 43 22V25H34C31.2 25 29 27.2 29 30V32C29 34.8 31.2 37 34 37H43V40C43 42.2 41.2 44 39 44H20C17.8 44 16 42.2 16 40Z"
     fill="#ECF5F0"
+    stroke="#142E22"
+    stroke-width="2.2"
+    stroke-linejoin="round"
   />
-  <rect x="33" y="28" width="14" height="8" rx="4" fill="#D7F2E5" stroke="#142E22" stroke-width="2.5" />
-  <circle cx="38" cy="32" r="2" fill="#142E22" />
+  <rect
+    x="31"
+    y="26.5"
+    width="15"
+    height="9"
+    rx="4.5"
+    fill="#D7F2E5"
+    stroke="#142E22"
+    stroke-width="2.2"
+  />
+  <circle cx="36.5" cy="31" r="2.2" fill="#142E22" />
 </svg>

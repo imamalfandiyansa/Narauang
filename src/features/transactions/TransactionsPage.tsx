@@ -6,6 +6,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { useToast } from '../../app/ToastProvider';
 import {
   Badge,
   Button,
@@ -40,6 +41,7 @@ const TYPE_FILTER_OPTIONS: { value: TypeFilterValue; label: string }[] = [
 
 export function TransactionsPage() {
   const repository = useRepository();
+  const { showToast } = useToast();
 
   const [items, setItems] = useState<TransactionWithRelations[]>([]);
   const [wallets, setWallets] = useState<Wallet[]>([]);
@@ -179,10 +181,13 @@ export function TransactionsPage() {
     try {
       await deleteTransaction(repository, deletingTx.id);
       setDeletingTx(null);
-      setStatusMessage(
-        'Transaksi berhasil dihapus dan saldo dompet telah dipulihkan.',
-      );
+      setStatusMessage(null);
       emitDataChanged('transactions');
+      showToast({
+        title: 'Transaksi dihapus',
+        description: 'Saldo dompet telah otomatis dipulihkan.',
+        variant: 'info',
+      });
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Gagal menghapus transaksi.',
@@ -415,13 +420,6 @@ export function TransactionsPage() {
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
         transaction={editingTx}
-        onSaved={() => {
-          setStatusMessage(
-            editingTx
-              ? 'Transaksi berhasil diperbarui dan saldo dompet disinkronkan.'
-              : 'Transaksi baru berhasil disimpan.',
-          );
-        }}
       />
 
       {/* Modal Konfirmasi Hapus Transaksi */}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Award, Flame, ShieldCheck, Trophy } from 'lucide-react';
+import { useToast } from '../../app/ToastProvider';
 import { Badge, Button, Card } from '../../components/ui';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
 import { addDays, formatShortDate, getTodayDateString } from '../../lib/date';
@@ -14,6 +15,7 @@ import { StreakCard } from './StreakCard';
 
 export function GamificationPage() {
   const repository = useRepository();
+  const { showToast, showBadgeToast } = useToast();
 
   const [overview, setOverview] = useState<GamificationOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,30 +62,37 @@ export function GamificationPage() {
     setErrorMessage(null);
     try {
       const result = await markNoSpendDay(repository);
-      const unlockedNames = result.newlyUnlockedBadges
-        .map((b) => b.name)
-        .join(', ');
-
-      if (unlockedNames) {
-        setFeedbackMessage(
-          `No-Spend Day tercatat (+${result.xpAdded} XP)! Badge baru terbuka: ${unlockedNames}.`,
-        );
-      } else if (result.xpAdded > 0) {
-        setFeedbackMessage(
-          `No-Spend Day tercatat! Streak kini ${result.profile.current_streak} hari (+${result.xpAdded} XP).`,
-        );
+      if (result.xpAdded > 0) {
+        showToast({
+          title: 'No-Spend Day tercatat!',
+          description: `Streak kini ${result.profile.current_streak} hari (+${result.xpAdded} XP).`,
+          variant: 'success',
+        });
       } else {
-        setFeedbackMessage('No-Spend Day hari ini sudah tercatat.');
+        showToast({
+          title: 'No-Spend Day sudah tercatat',
+          description: 'Disiplin tanpa pengeluaran hari ini sudah aktif.',
+          variant: 'info',
+        });
+      }
+
+      for (const badge of result.newlyUnlockedBadges) {
+        showBadgeToast(badge.name, badge.xp_reward);
       }
 
       emitDataChanged('gamification');
       await loadGamification();
     } catch (err) {
-      setErrorMessage(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Gagal mencatat No-Spend Day hari ini.',
-      );
+          : 'Gagal mencatat No-Spend Day hari ini.';
+      setErrorMessage(msg);
+      showToast({
+        title: 'Tidak dapat klaim No-Spend Day',
+        description: msg,
+        variant: 'error',
+      });
     } finally {
       setIsMarkingNoSpend(false);
     }
@@ -217,7 +226,7 @@ export function GamificationPage() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-7 gap-1.5 sm:gap-2 mt-4">
+                <div className="grid grid-cols-7 gap-1 sm:gap-2 mt-4">
                   {last7Days.map((day) => {
                     const source = day.checkin?.source ?? null;
                     const badgeStyle =
@@ -231,21 +240,24 @@ export function GamificationPage() {
                       <div
                         key={day.date}
                         className={[
-                          'flex flex-col items-center justify-center p-2 rounded-xl border text-center min-w-0',
+                          'flex flex-col items-center justify-center py-2 px-1 sm:p-2 rounded-xl border text-center min-w-0',
                           day.isToday
                             ? 'border-[1.5px] border-border-strong shadow-[var(--shadow-neo)]'
                             : '',
                           badgeStyle,
                         ].join(' ')}
                       >
-                        <span className="text-[10px] font-semibold font-numeric truncate max-w-full">
+                        <span className="text-[10px] font-semibold font-numeric truncate max-w-full sm:hidden">
+                          {day.date.slice(8)}
+                        </span>
+                        <span className="text-[10px] font-semibold font-numeric truncate max-w-full hidden sm:inline">
                           {day.label}
                         </span>
                         <span className="mt-1.5 flex items-center justify-center">
                           {source === 'no_spend_day' ? (
-                            <ShieldCheck className="h-4 w-4" />
+                            <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           ) : source === 'transaction' ? (
-                            <Flame className="h-4 w-4" />
+                            <Flame className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           ) : (
                             <span className="w-2 h-2 rounded-full bg-border-subtle my-1" />
                           )}

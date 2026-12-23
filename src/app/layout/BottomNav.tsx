@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Drawer } from '../../components/ui';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useRepository } from '../../repositories/RepositoryContext';
 import type { ThemeMode } from '../../types';
 import { useTheme } from '../ThemeProvider';
 
@@ -70,7 +71,13 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, mode, signOut } = useAuth();
+  const repository = useRepository();
   const { theme, setTheme } = useTheme();
+
+  const handleChangeTheme = (nextTheme: ThemeMode) => {
+    setTheme(nextTheme);
+    void repository.preferences.update({ theme: nextTheme }).catch(() => {});
+  };
 
   const isDrawerRouteActive = DRAWER_MENU_ITEMS.some((item) =>
     location.pathname.startsWith(item.to),
@@ -243,7 +250,7 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
                   <button
                     key={opt.value}
                     type="button"
-                    onClick={() => setTheme(opt.value)}
+                    onClick={() => handleChangeTheme(opt.value)}
                     className={[
                       'flex items-center justify-center gap-1.5 h-9 rounded-xl text-xs font-semibold transition-all cursor-pointer',
                       selected

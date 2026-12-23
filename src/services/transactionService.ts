@@ -11,6 +11,7 @@ import type {
   Category,
   CreateTransactionDTO,
   DailyCheckin,
+  GamificationActionResult,
   INarauangRepository,
   Transaction,
   TransactionFilter,
@@ -151,23 +152,40 @@ export async function fetchTransactionsWithRelations(
   return { items, wallets, categories };
 }
 
-export async function createTransaction(
+export interface CreateTransactionWithGamificationResult {
+  transaction: Transaction;
+  gamification: GamificationActionResult | null;
+}
+
+export async function createTransactionWithGamification(
   repository: INarauangRepository,
   dto: CreateTransactionDTO,
-): Promise<Transaction> {
+): Promise<CreateTransactionWithGamificationResult> {
   const wallets = await repository.wallets.getAll(true);
   const validated = validateAndNormalizeTransactionDTO(dto, wallets);
   const created = await repository.transactions.create(validated);
 
+  let gamification: GamificationActionResult | null = null;
   // Otomatis catat check-in harian & evaluasi streak/XP/badge (Opsi A — Service Layer)
   try {
-    await recordTransactionCheckin(repository);
+    gamification = await recordTransactionCheckin(repository);
     emitDataChanged('gamification');
   } catch {
     // Jangan batalkan transaksi yang sudah tersimpan jika evaluasi gamifikasi mengalami kendala jaringan
   }
 
-  return created;
+  return { transaction: created, gamification };
+}
+
+export async function createTransaction(
+  repository: INarauangRepository,
+  dto: CreateTransactionDTO,
+): Promise<Transaction> {
+  const { transaction } = await createTransactionWithGamification(
+    repository,
+    dto,
+  );
+  return transaction;
 }
 
 export async function updateTransaction(

@@ -8,6 +8,7 @@ import {
   Tags as TagsIcon,
   Trash2,
 } from 'lucide-react';
+import { useToast } from '../../app/ToastProvider';
 import {
   Badge,
   Button,
@@ -33,6 +34,7 @@ interface DeleteTarget {
 
 export function CategoriesPage() {
   const repository = useRepository();
+  const { showToast } = useToast();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -136,14 +138,20 @@ export function CategoriesPage() {
     if (payload.mode === 'create') {
       await repository.categories.create(payload.dto);
       setActiveTab(payload.dto.type);
-      setStatusMessage(
-        payload.dto.parent_id
-          ? `Sub-kategori "${payload.dto.name}" berhasil ditambahkan.`
-          : `Kategori induk "${payload.dto.name}" berhasil ditambahkan.`,
-      );
+      showToast({
+        title: payload.dto.parent_id
+          ? 'Sub-kategori ditambahkan'
+          : 'Kategori induk ditambahkan',
+        description: `"${payload.dto.name}" siap dipakai pada transaksi.`,
+        variant: 'success',
+      });
     } else {
       await repository.categories.update(payload.id, payload.dto);
-      setStatusMessage('Perubahan kategori berhasil disimpan.');
+      showToast({
+        title: 'Kategori diperbarui',
+        description: 'Perubahan kategori berhasil disimpan.',
+        variant: 'success',
+      });
     }
     emitDataChanged('categories');
     await loadCategories();
@@ -158,7 +166,11 @@ export function CategoriesPage() {
       const targetName = deleteTarget.category.name;
       await repository.categories.delete(deleteTarget.category.id);
       setDeleteTarget(null);
-      setStatusMessage(`Kategori "${targetName}" berhasil dihapus.`);
+      showToast({
+        title: 'Kategori dihapus',
+        description: `"${targetName}" berhasil dihapus. Transaksi lama tetap aman.`,
+        variant: 'info',
+      });
       emitDataChanged('categories');
       await loadCategories();
     } catch (err) {
@@ -350,8 +362,8 @@ export function CategoriesPage() {
           {visibleParents.map((parent) => (
             <Card key={parent.id} variant="default" className="flex flex-col">
               {/* Baris Kategori Induk */}
-              <div className="flex items-start justify-between gap-2.5">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <CategoryIcon
                     iconName={parent.icon}
                     color={parent.color}
