@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { motion } from 'framer-motion';
 import { useSearchParams } from 'react-router-dom';
 import {
   Award,
@@ -9,7 +10,14 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useToast } from '../../app/ToastProvider';
-import { Badge, Button, Card, Input } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Input,
+  PageTransition,
+  SPRING_SNAPPY,
+} from '../../components/ui';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
 import { addDays, formatShortDate, getTodayDateString } from '../../lib/date';
 import { useRepository } from '../../repositories/RepositoryContext';
@@ -285,7 +293,7 @@ export function ProfilePage() {
         </div>
       </Card>
 
-      {/* 2 Tab Utama: Profil & Pencapaian vs Analitik */}
+      {/* 2 Tab Utama: Profil & Pencapaian vs Analitik (Sliding Pill) */}
       <div
         role="tablist"
         aria-label="Bagian halaman profil"
@@ -297,14 +305,22 @@ export function ProfilePage() {
           aria-selected={activeTab === 'overview'}
           onClick={() => handleSelectTab('overview')}
           className={[
-            'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-2 cursor-pointer',
+            'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer',
             activeTab === 'overview'
-              ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
-              : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+              ? 'text-primary font-semibold'
+              : 'text-secondary hover:text-primary font-medium',
           ].join(' ')}
         >
-          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Profil &amp; Pencapaian</span>
+          {activeTab === 'overview' && (
+            <motion.span
+              layoutId="profile-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+            />
+          )}
+          <Trophy className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+          <span className="relative z-10">Profil &amp; Pencapaian</span>
         </button>
 
         <button
@@ -313,20 +329,30 @@ export function ProfilePage() {
           aria-selected={activeTab === 'analytics'}
           onClick={() => handleSelectTab('analytics')}
           className={[
-            'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-2 cursor-pointer',
+            'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer',
             activeTab === 'analytics'
-              ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
-              : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+              ? 'text-primary font-semibold'
+              : 'text-secondary hover:text-primary font-medium',
           ].join(' ')}
         >
-          <PieChart className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Analitik</span>
+          {activeTab === 'analytics' && (
+            <motion.span
+              layoutId="profile-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+            />
+          )}
+          <PieChart className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+          <span className="relative z-10">Analitik</span>
         </button>
       </div>
 
       {/* Konten Tab Terpilih */}
       {activeTab === 'analytics' ? (
-        <AnalyticsSection />
+        <PageTransition key="profile-tab-analytics">
+          <AnalyticsSection />
+        </PageTransition>
       ) : isLoading || !overview ? (
         <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -398,7 +424,7 @@ export function ProfilePage() {
 
               {/* Riwayat Check-in 7 Hari Terakhir */}
               <Card
-                variant="default"
+                variant="streak"
                 className="flex-1 flex flex-col justify-between"
               >
                 <div>

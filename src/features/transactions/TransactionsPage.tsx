@@ -199,26 +199,15 @@ export function TransactionsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header Halaman */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
-            Transaksi
-          </h1>
-          <p className="text-xs sm:text-sm text-secondary mt-0.5">
-            Riwayat pemasukan, pengeluaran, dan transfer antar dompet IDR &amp;
-            USD.
-          </p>
-        </div>
-
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus className="h-4 w-4" />}
-          onClick={handleOpenCreate}
-        >
-          Catat Transaksi
-        </Button>
+      {/* Header Halaman (tombol + Catat Transaksi terpusat di Top Navbar Desktop & FAB Mobile) */}
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
+          Transaksi
+        </h1>
+        <p className="text-xs sm:text-sm text-secondary mt-0.5">
+          Riwayat pemasukan, pengeluaran, dan transfer antar dompet IDR &amp;
+          USD.
+        </p>
       </div>
 
       {/* Panel Pencarian & Filter */}

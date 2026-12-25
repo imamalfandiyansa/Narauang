@@ -54,7 +54,7 @@ function applyThemeToDocument(resolved: ResolvedTheme) {
     'meta[name="theme-color"]',
   );
   if (themeColorMeta) {
-    themeColorMeta.content = resolved === 'dark' ? '#0B1A14' : '#0E7C52';
+    themeColorMeta.content = resolved === 'dark' ? '#0A0E0D' : '#0E7C52';
   }
 }
 

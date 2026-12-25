@@ -135,6 +135,11 @@ export function WalletFormModal({
     setType(preset.type);
     setIcon(preset.icon);
 
+    // Preset bank / e-wallet lokal Indonesia otomatis menetapkan mata uang ke IDR
+    if (!isEditing && preset.defaultCurrency) {
+      setCurrency(preset.defaultCurrency);
+    }
+
     if (!preset.isCustom && preset.suggestedName) {
       const currentTrimmed = name.trim();
       const canAutofillName =

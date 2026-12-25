@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useToast } from '../../app/ToastProvider';
 import { Badge, Button, Card, Modal } from '../../components/ui';
 import {
@@ -229,26 +229,15 @@ export function CalendarPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header Halaman */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
-            Kalender Arus Kas
-          </h1>
-          <p className="text-xs sm:text-sm text-secondary mt-0.5">
-            Pantau arus kas harian selama sebulan penuh dan klik tanggal mana
-            pun untuk melihat rincian transaksinya.
-          </p>
-        </div>
-
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus className="h-4 w-4" />}
-          onClick={() => handleOpenAddForDate(selectedDate)}
-        >
-          Catat Transaksi
-        </Button>
+      {/* Header Halaman (tombol + Catat Transaksi terpusat di Top Navbar Desktop & FAB Mobile) */}
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
+          Kalender Arus Kas
+        </h1>
+        <p className="text-xs sm:text-sm text-secondary mt-0.5">
+          Pantau arus kas harian selama sebulan penuh dan klik tanggal mana
+          pun untuk melihat rincian transaksinya.
+        </p>
       </div>
 
       {/* Filter Mata Uang Kalender (IDR default | USD | Gabungan ke IDR) */}

@@ -1,6 +1,12 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
-export type CardVariant = 'default' | 'subtle' | 'accent';
+export type CardVariant =
+  | 'default'
+  | 'subtle'
+  | 'accent'
+  | 'streak'
+  | 'analytics'
+  | 'danger';
 export type CardPadding = 'none' | 'sm' | 'md';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -13,8 +19,10 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 const VARIANT_CLASSES: Record<CardVariant, string> = {
   default: 'neo-card',
   subtle: 'neo-card-subtle',
-  accent:
-    'bg-accent text-on-accent border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] rounded-2xl',
+  accent: 'neo-card-hero',
+  streak: 'neo-card-streak',
+  analytics: 'neo-card-analytics',
+  danger: 'neo-card-danger',
 };
 
 const PADDING_CLASSES: Record<CardPadding, string> = {
@@ -36,7 +44,9 @@ export function Card({
       className={[
         VARIANT_CLASSES[variant],
         PADDING_CLASSES[padding],
-        interactive ? 'neo-interactive cursor-pointer' : '',
+        interactive
+          ? 'neo-interactive cursor-pointer hover:-translate-y-0.5 active:scale-[0.985]'
+          : '',
         className,
       ]
         .filter(Boolean)

@@ -243,7 +243,7 @@ export function SubcategoryBreakdown({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {breakdown.items.map((parent) => (
-            <Card key={parent.categoryId} variant="default" className="space-y-3.5">
+            <Card key={parent.categoryId} variant="analytics" className="space-y-3.5">
               {/* Header Kategori Induk */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">

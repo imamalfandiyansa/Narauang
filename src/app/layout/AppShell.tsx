@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Settings, Wallet } from 'lucide-react';
+import { PageTransition } from '../../components/ui';
 import { useAuth } from '../../features/auth/AuthContext';
 import { TransactionFormModal } from '../../features/transactions/TransactionFormModal';
 import { useRepository } from '../../repositories/RepositoryContext';
@@ -12,6 +13,7 @@ import { TopNav } from './TopNav';
 export function AppShell() {
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const repository = useRepository();
+  const location = useLocation();
   const { user } = useAuth();
   const { setTheme } = useTheme();
 
@@ -119,7 +121,9 @@ export function AppShell() {
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 py-5 md:py-6 pb-24 md:pb-10 min-w-0">
-        <Outlet />
+        <PageTransition key={location.pathname}>
+          <Outlet />
+        </PageTransition>
       </main>
 
       <BottomNav onOpenQuickAdd={() => setIsQuickAddOpen(true)} />

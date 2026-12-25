@@ -4,30 +4,51 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   NARAUANG DESIGN TOKENS (LIGHT MODE DEFAULT & DEEP FOREST DARK MODE)
+   NARAUANG DESIGN TOKENS
+   Light Mode: Warm Sage + Tinted Surface Hierarchy
+   Dark Mode : Charcoal-Obsidian + Crisp Emerald
    ========================================================================== */
 :root {
   /* Surfaces */
-  --bg-canvas: #F4F7F4;
+  --bg-canvas: #F3F7F4;
   --bg-surface: #FFFFFF;
   --bg-surface-elevated: #EBF1EC;
+  --bg-surface-slot: #F4F8F6;
+  --bg-input: #FFFFFF;
+  --bg-calendar-header: #EEF6F2;
+
+  /* Role-Based Tinted Card Surfaces (Light Mode) */
+  --bg-surface-hero: radial-gradient(circle at 88% 14%, rgba(52, 211, 153, 0.30) 0%, transparent 50%),
+    linear-gradient(135deg, #0E7C52 0%, #096342 100%);
+  --bg-surface-streak: linear-gradient(155deg, #FFFDF7 0%, #FEF7E6 100%);
+  --border-surface-streak: rgba(217, 119, 6, 0.38);
+  --bg-surface-analytics: linear-gradient(180deg, #F6FAF8 0%, #F7FAFC 100%);
+  --border-surface-analytics: rgba(14, 124, 82, 0.24);
+  --bg-surface-danger: linear-gradient(180deg, #FFFDFD 0%, #FEF2F2 100%);
+  --border-surface-danger: rgba(217, 72, 72, 0.36);
 
   /* Typography */
   --text-primary: #0F2419;
   --text-secondary: #3B5246;
   --text-muted: #647A6F;
 
-  /* Borders & Soft Neo-Brutalism Shadows */
+  /* Borders & Soft Neo-Brutalism Elevation */
   --border-subtle: #D3DFD6;
   --border-strong: #142E22;
+  --card-border-width: 1.5px;
   --shadow-neo: 2px 2px 0px #142E22;
   --shadow-neo-hover: 3px 3px 0px #142E22;
+  --shadow-card: 2px 2px 0px #142E22, 0 8px 22px -14px rgba(15, 36, 25, 0.16);
+  --shadow-card-hover: 3px 3px 0px #142E22, 0 14px 26px -14px rgba(15, 36, 25, 0.22);
+  --shadow-hero: 2px 2px 0px #142E22, inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --shadow-floating-nav: 2px 2px 0px #142E22, 0 12px 28px -12px rgba(15, 36, 25, 0.16);
 
   /* Brand Accent (Emerald) */
   --accent-primary: #0E7C52;
   --accent-primary-hover: #0A6643;
   --accent-soft: #D7F2E5;
   --text-on-accent: #FFFFFF;
+  --text-on-hero: #FFFFFF;
 
   /* Semantic Finance & Gamification */
   --semantic-income: #0E8A58;
@@ -47,37 +68,56 @@
 }
 
 .dark {
-  /* Surfaces (Deep Forest Green) */
-  --bg-canvas: #0B1A14;
-  --bg-surface: #12261E;
-  --bg-surface-elevated: #1A352A;
+  /* Surfaces (Charcoal-Obsidian Modern) */
+  --bg-canvas: #0A0E0D;
+  --bg-surface: #131A18;
+  --bg-surface-elevated: #1A2320;
+  --bg-surface-slot: #0E1412;
+  --bg-input: #1A2320;
+  --bg-calendar-header: #16211D;
+
+  /* Role-Based Tinted Card Surfaces (Dark Mode) */
+  --bg-surface-hero: radial-gradient(circle at 86% 14%, rgba(52, 211, 153, 0.24) 0%, transparent 50%),
+    linear-gradient(135deg, #065F46 0%, #047857 100%);
+  --bg-surface-streak: linear-gradient(155deg, #1B1711 0%, #17130E 100%);
+  --border-surface-streak: rgba(245, 158, 11, 0.24);
+  --bg-surface-analytics: linear-gradient(180deg, #11181C 0%, #0F1518 100%);
+  --border-surface-analytics: rgba(52, 211, 153, 0.18);
+  --bg-surface-danger: linear-gradient(180deg, #1B1213 0%, #160F10 100%);
+  --border-surface-danger: rgba(239, 68, 68, 0.28);
 
   /* Typography */
-  --text-primary: #ECF5F0;
-  --text-secondary: #A7C2B5;
-  --text-muted: #6E8E7E;
+  --text-primary: #F1F5F4;
+  --text-secondary: #9AA9A3;
+  --text-muted: #6B7B75;
 
-  /* Borders & Soft Neo-Brutalism Shadows */
-  --border-subtle: #234235;
-  --border-strong: #406B58;
-  --shadow-neo: 2px 2px 0px #050D0A;
-  --shadow-neo-hover: 3px 3px 0px #050D0A;
+  /* Hairline Borders + Inner Top Highlight + Soft Drop Shadow */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --card-border-width: 1px;
+  --shadow-neo: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px -10px rgba(0, 0, 0, 0.65);
+  --shadow-neo-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 32px -10px rgba(0, 0, 0, 0.78);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 28px -10px rgba(0, 0, 0, 0.65);
+  --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 14px 34px -10px rgba(0, 0, 0, 0.78);
+  --shadow-hero: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 32px -12px rgba(0, 0, 0, 0.75);
+  --shadow-floating-nav: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 16px 36px -10px rgba(0, 0, 0, 0.82);
 
-  /* Brand Accent (Mint Emerald) */
+  /* Brand Accent (Sharp Emerald) */
   --accent-primary: #24B47E;
   --accent-primary-hover: #1E9E6D;
-  --accent-soft: #163B2C;
-  --text-on-accent: #071A12;
+  --accent-soft: rgba(36, 180, 126, 0.16);
+  --text-on-accent: #04150E;
+  --text-on-hero: #F1F5F4;
 
   /* Semantic Finance & Gamification */
   --semantic-income: #34D399;
-  --semantic-income-soft: #123628;
+  --semantic-income-soft: rgba(52, 211, 153, 0.14);
   --semantic-expense: #F87171;
-  --semantic-expense-soft: #3B1A1D;
+  --semantic-expense-soft: rgba(248, 113, 113, 0.15);
   --semantic-transfer: #60A5FA;
-  --semantic-transfer-soft: #162942;
+  --semantic-transfer-soft: rgba(96, 165, 250, 0.15);
   --semantic-streak: #FBBF24;
-  --semantic-streak-soft: #362811;
+  --semantic-streak-soft: rgba(251, 191, 36, 0.16);
 
   /* Danger Action Button (High-contrast #DC2626 + #FFFFFF in Dark Mode) */
   --danger-bg: #DC2626;
@@ -94,6 +134,9 @@
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-surface-elevated: var(--bg-surface-elevated);
+  --color-surface-slot: var(--bg-surface-slot);
+  --color-input-bg: var(--bg-input);
+  --color-calendar-header: var(--bg-calendar-header);
 
   --color-primary: var(--text-primary);
   --color-secondary: var(--text-secondary);
@@ -106,6 +149,7 @@
   --color-accent-hover: var(--accent-primary-hover);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--text-on-accent);
+  --color-on-hero: var(--text-on-hero);
 
   --color-income: var(--semantic-income);
   --color-income-soft: var(--semantic-income-soft);
@@ -122,7 +166,7 @@
 }
 
 /* ==========================================================================
-   BASE STYLES & SOFT NEO-BRUTALISM UTILITIES
+   BASE STYLES & SURFACE HIERARCHY UTILITIES
    ========================================================================== */
 @layer base {
   html {
@@ -130,6 +174,11 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -138,27 +187,11 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
   }
-}
 
-@keyframes narauang-modal-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes narauang-drawer-up {
-  from {
-    opacity: 0;
-    transform: translateY(100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  select option,
+  select optgroup {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
   }
 }
 
@@ -169,28 +202,70 @@
     font-feature-settings: "tnum" 1;
   }
 
-  /* Kartu utama dengan DNA Soft Neo-Brutalism (Halus & Seimbang - 1A) */
+  /* Kartu standar (Transaksi, Kalender, Dompet, Daftar Utama) */
   .neo-card {
     background-color: var(--bg-surface);
-    border: 1.5px solid var(--border-strong);
-    box-shadow: var(--shadow-neo);
-    border-radius: 1rem; /* 16px */
+    border: var(--card-border-width) solid var(--border-strong);
+    box-shadow: var(--shadow-card);
+    border-radius: 1rem;
   }
 
-  /* Kartu sekunder (lebih kalem agar mobile tidak terasa ramai) */
+  /* Kartu sekunder lebih kalem */
   .neo-card-subtle {
     background-color: var(--bg-surface);
     border: 1px solid var(--border-subtle);
-    border-radius: 1rem; /* 16px */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    border-radius: 1rem;
   }
 
-  /* Efek tekan taktil khas Neo-Brutalism */
+  /* Papan Hero Balance (Emerald berdimensi) */
+  .neo-card-hero {
+    background: var(--bg-surface-hero);
+    color: var(--text-on-hero);
+    border: var(--card-border-width) solid var(--border-strong);
+    box-shadow: var(--shadow-hero);
+    border-radius: 1rem;
+  }
+
+  /* Papan Gamifikasi & Streak (Warm Cream-Amber di Light / Warm Obsidian di Dark) */
+  .neo-card-streak {
+    background: var(--bg-surface-streak);
+    border: var(--card-border-width) solid var(--border-surface-streak);
+    box-shadow: var(--shadow-card);
+    border-radius: 1rem;
+  }
+
+  /* Papan Analitik & Grafik (Cool Sage-Slate di Light / Cool Slate-Charcoal di Dark) */
+  .neo-card-analytics {
+    background: var(--bg-surface-analytics);
+    border: var(--card-border-width) solid var(--border-surface-analytics);
+    box-shadow: var(--shadow-card);
+    border-radius: 1rem;
+  }
+
+  /* Papan Zona Bahaya (Settings) */
+  .neo-card-danger {
+    background: var(--bg-surface-danger);
+    border: var(--card-border-width) solid var(--border-surface-danger);
+    box-shadow: var(--shadow-card);
+    border-radius: 1rem;
+  }
+
+  /* Floating Top Navbar Pill */
+  .neo-floating-nav {
+    background-color: var(--bg-surface);
+    border: var(--card-border-width) solid var(--border-strong);
+    box-shadow: var(--shadow-floating-nav);
+  }
+
+  /* Efek tekan taktil */
   .neo-interactive {
-    border: 1.5px solid var(--border-strong);
+    border: var(--card-border-width) solid var(--border-strong);
     box-shadow: var(--shadow-neo);
     transition: transform 120ms cubic-bezier(0.2, 0, 0, 1),
                 box-shadow 120ms cubic-bezier(0.2, 0, 0, 1),
-                background-color 150ms ease;
+                background-color 150ms ease,
+                border-color 150ms ease;
   }
 
   .neo-interactive:hover:not(:disabled) {
@@ -199,16 +274,8 @@
   }
 
   .neo-interactive:active:not(:disabled) {
-    transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px transparent;
-  }
-
-  .animate-modal-in {
-    animation: narauang-modal-in 150ms cubic-bezier(0.2, 0, 0, 1) both;
-  }
-
-  .animate-drawer-up {
-    animation: narauang-drawer-up 200ms ease-out both;
+    transform: translate(1px, 1px);
+    box-shadow: none;
   }
 
   .no-scrollbar {

@@ -1,4 +1,4 @@
-import type { WalletType } from '../types';
+import type { CurrencyCode, WalletType } from '../types';
 
 export interface WalletPreset {
   id: string;
@@ -7,6 +7,7 @@ export interface WalletPreset {
   color: string;
   type: WalletType;
   icon: string;
+  defaultCurrency?: CurrencyCode;
   isCustom?: boolean;
 }
 
@@ -18,6 +19,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#6D28D9',
     type: 'bank',
     icon: 'landmark',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'bca',
@@ -26,6 +28,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#00529B',
     type: 'bank',
     icon: 'landmark',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'mandiri',
@@ -34,6 +37,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#003D79',
     type: 'bank',
     icon: 'landmark',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'bri',
@@ -42,6 +46,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#00529C',
     type: 'bank',
     icon: 'landmark',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'bni',
@@ -50,6 +55,16 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#006677',
     type: 'bank',
     icon: 'landmark',
+    defaultCurrency: 'IDR',
+  },
+  {
+    id: 'bsi',
+    label: 'BSI',
+    suggestedName: 'BSI',
+    color: '#00A39D',
+    type: 'bank',
+    icon: 'landmark',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'jago',
@@ -58,6 +73,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#D97706',
     type: 'bank',
     icon: 'landmark',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'seabank',
@@ -66,6 +82,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#EA580C',
     type: 'bank',
     icon: 'landmark',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'gopay',
@@ -74,6 +91,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#00AED6',
     type: 'ewallet',
     icon: 'smartphone',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'ovo',
@@ -82,6 +100,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#4C3494',
     type: 'ewallet',
     icon: 'smartphone',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'dana',
@@ -90,6 +109,7 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#118EEA',
     type: 'ewallet',
     icon: 'smartphone',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'shopeepay',
@@ -98,6 +118,16 @@ export const WALLET_PRESETS: WalletPreset[] = [
     color: '#EE4D2D',
     type: 'ewallet',
     icon: 'smartphone',
+    defaultCurrency: 'IDR',
+  },
+  {
+    id: 'linkaja',
+    label: 'LinkAja',
+    suggestedName: 'LinkAja',
+    color: '#E11D48',
+    type: 'ewallet',
+    icon: 'smartphone',
+    defaultCurrency: 'IDR',
   },
   {
     id: 'custom',
@@ -140,6 +170,5 @@ export function getReadableTextTone(hexColor: string): 'light' | 'dark' {
   const luminance =
     0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 
-  // Ambang kontras WCAG: warna latar dengan luminans > 0.42 lebih terbaca dengan teks gelap
   return luminance > 0.42 ? 'dark' : 'light';
 }

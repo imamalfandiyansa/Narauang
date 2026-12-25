@@ -416,7 +416,9 @@ export interface INarauangRepository {
   readonly transactions: ITransactionRepository;
   readonly preferences: IPreferencesRepository;
   readonly gamification: IGamificationRepository;
-  /** Khusus Mode Demo: mengembalikan data localStorage ke kondisi seed awal */
+  /** Reset seluruh data akun (dompet, kategori, transaksi, gamifikasi, preferensi) ke kondisi awal bersih */
+  resetAccountData: () => Promise<void>;
+  /** Khusus Mode Demo: mengembalikan data localStorage ke kondisi seed contoh 25 transaksi */
   resetDemoData?: () => Promise<void>;
 }
 

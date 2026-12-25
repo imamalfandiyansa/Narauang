@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BarChart3, PieChart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Badge,
@@ -117,7 +117,7 @@ export function AnalyticsSection() {
   return (
     <div className="space-y-5">
       {/* Filter Bar + Link Rincian Sub-Kategori */}
-      <Card variant="default" padding="sm">
+      <Card variant="analytics" padding="sm">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <AnalyticsFilterBar
@@ -206,15 +206,23 @@ export function AnalyticsSection() {
 
       {/* Grafik Pemasukan vs Pengeluaran + Donut Kategori Induk */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <Card variant="default" className="lg:col-span-7">
+        <Card variant="analytics" className="lg:col-span-7">
           <CardHeader>
-            <div>
-              <CardTitle>Pemasukan vs Pengeluaran</CardTitle>
-              <CardDescription className="mt-0.5">
-                {filter.period === 'weekly'
-                  ? 'Perbandingan harian (Senin–Minggu)'
-                  : 'Perbandingan per minggu dalam bulan terpilih'}
-              </CardDescription>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-9 h-9 rounded-xl bg-accent-soft text-accent border border-accent/25 flex items-center justify-center shrink-0"
+              >
+                <BarChart3 className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <CardTitle>Pemasukan vs Pengeluaran</CardTitle>
+                <CardDescription className="mt-0.5">
+                  {filter.period === 'weekly'
+                    ? 'Perbandingan harian (Senin–Minggu)'
+                    : 'Perbandingan per minggu dalam bulan terpilih'}
+                </CardDescription>
+              </div>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium text-muted shrink-0">
               <span className="inline-flex items-center gap-1">
@@ -239,13 +247,21 @@ export function AnalyticsSection() {
           )}
         </Card>
 
-        <Card variant="default" className="lg:col-span-5">
+        <Card variant="analytics" className="lg:col-span-5">
           <CardHeader>
-            <div>
-              <CardTitle>Pengeluaran Kategori Induk</CardTitle>
-              <CardDescription className="mt-0.5">
-                Sub-kategori otomatis digulung ke kategori induknya.
-              </CardDescription>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-9 h-9 rounded-xl bg-transfer-soft text-transfer border border-transfer/25 flex items-center justify-center shrink-0"
+              >
+                <PieChart className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <CardTitle>Pengeluaran Kategori Induk</CardTitle>
+                <CardDescription className="mt-0.5">
+                  Sub-kategori otomatis digulung ke kategori induknya.
+                </CardDescription>
+              </div>
             </div>
             <Badge variant="neutral" mono>
               {currencyDisplay}

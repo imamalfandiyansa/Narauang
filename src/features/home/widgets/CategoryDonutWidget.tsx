@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, PieChart } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardHeader, CardTitle } from '../../../components/ui';
 import { getTodayDateString } from '../../../lib/date';
@@ -19,12 +19,14 @@ export interface CategoryDonutWidgetProps {
   transactions: TransactionWithRelations[];
   wallets: Wallet[];
   usdToIdrRate: number;
+  isFullWidth?: boolean;
 }
 
 export function CategoryDonutWidget({
   transactions,
   wallets,
   usdToIdrRate,
+  isFullWidth = false,
 }: CategoryDonutWidgetProps) {
   const [filter, setFilter] = useState<AnalyticsFilter>({
     currency: 'IDR',
@@ -47,9 +49,17 @@ export function CategoryDonutWidget({
   const currencyDisplay = getAnalyticsDisplayCurrency(filter.currency);
 
   return (
-    <Card variant="default" className="space-y-4">
+    <Card variant="analytics" className="space-y-4">
       <CardHeader className="mb-0">
-        <CardTitle>Pengeluaran Kategori Induk</CardTitle>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            aria-hidden="true"
+            className="w-8 h-8 rounded-xl bg-transfer-soft text-transfer border border-transfer/25 flex items-center justify-center shrink-0"
+          >
+            <PieChart className="h-4 w-4" />
+          </span>
+          <CardTitle className="truncate">Pengeluaran Kategori Induk</CardTitle>
+        </div>
         <Link
           to="/profile?tab=analytics"
           className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline shrink-0"
@@ -72,7 +82,7 @@ export function CategoryDonutWidget({
         items={breakdown.items}
         totalAmount={breakdown.totalAmount}
         currencyDisplay={currencyDisplay}
-        compact
+        compact={!isFullWidth}
       />
     </Card>
   );

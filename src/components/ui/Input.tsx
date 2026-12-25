@@ -42,7 +42,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 
       <div
         className={[
-          'flex items-center h-11 w-full rounded-xl border-[1.5px] bg-surface transition-all',
+          'flex items-center h-11 w-full rounded-xl border-[length:var(--card-border-width)] bg-input-bg transition-all',
           disabled
             ? 'bg-surface-elevated opacity-60 cursor-not-allowed border-border-subtle'
             : error

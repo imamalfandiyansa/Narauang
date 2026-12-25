@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   ChevronLeft,
@@ -7,17 +8,27 @@ import {
   Wallet as WalletIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Card, CardTitle } from '../../../components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardTitle,
+  SPRING_CAROUSEL,
+} from '../../../components/ui';
 import type { Wallet } from '../../../types';
 import { WalletVisualCard } from '../../wallets/WalletVisualCard';
 
 export interface WalletCardsWidgetProps {
   wallets: Wallet[];
+  isFullWidth?: boolean;
 }
 
 const SWIPE_THRESHOLD_PX = 40;
 
-export function WalletCardsWidget({ wallets }: WalletCardsWidgetProps) {
+export function WalletCardsWidget({
+  wallets,
+  isFullWidth = false,
+}: WalletCardsWidgetProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -73,11 +84,7 @@ export function WalletCardsWidget({ wallets }: WalletCardsWidgetProps) {
   };
 
   return (
-    <Card
-      variant="default"
-      padding="md"
-      className="h-full flex flex-col justify-between space-y-3"
-    >
+    <Card variant="default" padding="md" className="space-y-3">
       {/* Header Kartu Dompet */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -123,13 +130,15 @@ export function WalletCardsWidget({ wallets }: WalletCardsWidgetProps) {
         </div>
       </div>
 
-      {/* Controlled Carousel Slider */}
+      {/* Controlled Carousel Slider di dalam Recessed Cool Mint-Slate Slot */}
       {activeWallets.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center py-6 px-4 rounded-xl bg-surface-elevated border border-border-subtle">
+        <div className="flex flex-col items-center justify-center text-center py-6 px-4 rounded-xl bg-surface-slot border border-border-subtle">
           <div className="w-11 h-11 rounded-2xl bg-surface border border-border-subtle flex items-center justify-center text-muted mb-2.5">
             <WalletIcon className="h-5 w-5" aria-hidden="true" />
           </div>
-          <p className="text-sm font-bold text-primary">Belum ada dompet aktif</p>
+          <p className="text-sm font-bold text-primary">
+            Belum ada dompet aktif
+          </p>
           <p className="text-xs text-muted mt-1 max-w-xs">
             Buat dompet IDR atau USD pertamamu untuk menampilkannya di sini.
           </p>
@@ -144,62 +153,78 @@ export function WalletCardsWidget({ wallets }: WalletCardsWidgetProps) {
           </Link>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="rounded-xl bg-surface-slot border border-border-subtle p-2.5 sm:p-3">
           <div
-            className="overflow-hidden"
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
+            className={[
+              'space-y-3 w-full',
+              isFullWidth ? 'max-w-xl mx-auto' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           >
             <div
-              className="flex transition-transform duration-300 ease-out will-change-transform"
-              style={{ transform: `translateX(-${safeIndex * 100}%)` }}
+              className="overflow-hidden"
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
             >
-              {activeWallets.map((wallet) => (
-                <div key={wallet.id} className="w-full shrink-0 px-0.5 pb-1">
-                  <Link
-                    to="/wallets"
-                    className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <WalletVisualCard wallet={wallet} size="hero" />
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {activeWallets.length > 1 && (
-            <div className="flex items-center justify-between gap-2">
-              <div
-                className="flex items-center gap-1.5"
-                role="tablist"
-                aria-label="Pilih kartu dompet"
+              <motion.div
+                className="flex will-change-transform"
+                animate={{ x: `-${safeIndex * 100}%` }}
+                transition={SPRING_CAROUSEL}
               >
-                {activeWallets.map((wallet, idx) => {
-                  const isActive = idx === safeIndex;
-                  return (
-                    <button
-                      key={wallet.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`Tampilkan kartu ${wallet.name}`}
-                      onClick={() => setActiveIndex(idx)}
-                      className={[
-                        'h-2 rounded-full transition-all cursor-pointer',
-                        isActive
-                          ? 'w-6 bg-accent border border-border-strong'
-                          : 'w-2 bg-border-subtle hover:bg-muted',
-                      ].join(' ')}
-                    />
-                  );
-                })}
-              </div>
-
-              <span className="text-[11px] font-medium font-numeric text-muted">
-                {safeIndex + 1} / {activeWallets.length}
-              </span>
+                {activeWallets.map((wallet) => (
+                  <div key={wallet.id} className="w-full shrink-0 px-0.5 pb-1">
+                    <motion.div
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.985 }}
+                      transition={{ duration: 0.16 }}
+                    >
+                      <Link
+                        to="/wallets"
+                        className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        <WalletVisualCard wallet={wallet} size="hero" />
+                      </Link>
+                    </motion.div>
+                  </div>
+                ))}
+              </motion.div>
             </div>
-          )}
+
+            {activeWallets.length > 1 && (
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <div
+                  className="flex items-center gap-1.5"
+                  role="tablist"
+                  aria-label="Pilih kartu dompet"
+                >
+                  {activeWallets.map((wallet, idx) => {
+                    const isActive = idx === safeIndex;
+                    return (
+                      <button
+                        key={wallet.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`Tampilkan kartu ${wallet.name}`}
+                        onClick={() => setActiveIndex(idx)}
+                        className={[
+                          'h-2 rounded-full transition-all cursor-pointer',
+                          isActive
+                            ? 'w-6 bg-accent border border-border-strong'
+                            : 'w-2 bg-border-subtle hover:bg-muted',
+                        ].join(' ')}
+                      />
+                    );
+                  })}
+                </div>
+
+                <span className="text-[11px] font-medium font-numeric text-muted">
+                  {safeIndex + 1} / {activeWallets.length}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </Card>

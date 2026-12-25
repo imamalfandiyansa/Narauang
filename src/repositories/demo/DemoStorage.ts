@@ -1,4 +1,8 @@
-import { createDemoSeedData, type DemoDatabaseState } from '../../lib/demoSeed';
+import {
+  createCleanDemoAccountData,
+  createDemoSeedData,
+  type DemoDatabaseState,
+} from '../../lib/demoSeed';
 
 export const DEMO_STORAGE_KEY = 'narauang_demo_v1';
 
@@ -69,4 +73,10 @@ export function resetDemoDatabase(): DemoDatabaseState {
   const seeded = createDemoSeedData();
   saveDemoDatabase(seeded);
   return seeded;
+}
+
+export function resetDemoToCleanAccount(): DemoDatabaseState {
+  const clean = createCleanDemoAccountData();
+  saveDemoDatabase(clean);
+  return clean;
 }

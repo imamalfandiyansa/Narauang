@@ -58,7 +58,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             disabled={disabled}
             aria-invalid={Boolean(error)}
             className={[
-              'w-full appearance-none rounded-xl border-[1.5px] bg-surface pl-3.5 pr-9 outline-none transition-all cursor-pointer',
+              'w-full appearance-none rounded-xl border-[length:var(--card-border-width)] bg-input-bg pl-3.5 pr-9 outline-none transition-all cursor-pointer',
               heightClass,
               error
                 ? 'border-expense text-expense focus:border-expense'

@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -7,7 +8,7 @@ import {
   Tags,
   Wallet,
 } from 'lucide-react';
-import { Button } from '../../components/ui';
+import { Button, SPRING_SNAPPY } from '../../components/ui';
 import { useAuth } from '../../features/auth/AuthContext';
 
 export interface TopNavProps {
@@ -23,6 +24,7 @@ const CENTER_NAV_ITEMS = [
 
 export function TopNav({ onOpenQuickAdd }: TopNavProps) {
   const { user } = useAuth();
+  const location = useLocation();
 
   const initials = (user?.displayName ?? 'N')
     .split(' ')
@@ -42,23 +44,24 @@ export function TopNav({ onOpenQuickAdd }: TopNavProps) {
           aria-label="Narauang — Kembali ke Home"
           className={({ isActive }) =>
             [
-              'inline-flex items-center gap-2.5 h-12 pl-2 pr-4 rounded-full border-[1.5px] transition-all shrink-0',
+              'inline-flex items-center gap-2.5 h-12 pl-2 pr-4 rounded-full transition-all shrink-0',
               isActive
-                ? 'bg-accent-soft border-border-strong shadow-[var(--shadow-neo)] text-primary'
-                : 'bg-surface border-border-subtle hover:border-border-strong hover:bg-surface-elevated text-primary',
+                ? 'neo-floating-nav bg-accent-soft text-primary'
+                : 'bg-surface border border-border-subtle hover:border-border-strong hover:bg-surface-elevated text-primary shadow-sm',
             ].join(' ')
           }
         >
           {({ isActive }) => (
             <>
-              <span className="w-8 h-8 rounded-full bg-accent text-on-accent border-[1.5px] border-border-strong flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-full bg-accent text-on-accent border border-border-strong flex items-center justify-center shrink-0">
                 <Wallet className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="text-base font-extrabold tracking-tight leading-none">
                 Narauang
               </span>
               {isActive && (
-                <span
+                <motion.span
+                  layoutId="desktop-home-dot"
                   aria-hidden="true"
                   className="w-2 h-2 rounded-full bg-accent shrink-0"
                 />
@@ -67,28 +70,38 @@ export function TopNav({ onOpenQuickAdd }: TopNavProps) {
           )}
         </NavLink>
 
-        {/* Tengah: Floating Pill Container 4 Menu Utama */}
+        {/* Tengah: Floating Pill Container 4 Menu Utama + Sliding Pill */}
         <nav
           aria-label="Navigasi utama"
-          className="inline-flex items-center gap-1 p-1.5 rounded-full bg-surface border-[1.5px] border-border-strong shadow-[var(--shadow-neo)]"
+          className="neo-floating-nav inline-flex items-center gap-1 p-1.5 rounded-full"
         >
           {CENTER_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
+            const isActive = location.pathname.startsWith(item.to);
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={({ isActive }) =>
-                  [
-                    'inline-flex items-center gap-2 h-9 px-3 lg:px-4 rounded-full text-xs lg:text-sm transition-all whitespace-nowrap',
-                    isActive
-                      ? 'bg-accent-soft text-accent border-[1.5px] border-border-strong font-semibold'
-                      : 'text-secondary hover:text-primary hover:bg-surface-elevated border-[1.5px] border-transparent font-medium',
-                  ].join(' ')
-                }
+                className={[
+                  'relative inline-flex items-center gap-2 h-9 px-3 lg:px-4 rounded-full text-xs lg:text-sm transition-colors whitespace-nowrap',
+                  isActive
+                    ? 'text-accent font-semibold'
+                    : 'text-secondary hover:text-primary font-medium',
+                ].join(' ')}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="desktop-topnav-pill"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full bg-accent-soft border border-border-strong"
+                  />
+                )}
+                <Icon
+                  className="relative z-10 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="relative z-10">{item.label}</span>
               </NavLink>
             );
           })}
@@ -114,7 +127,7 @@ export function TopNav({ onOpenQuickAdd }: TopNavProps) {
             title="Pengaturan"
             className={({ isActive }) =>
               [
-                'w-11 h-11 rounded-full border-[1.5px] flex items-center justify-center transition-all shrink-0',
+                'w-11 h-11 rounded-full border-[length:var(--card-border-width)] flex items-center justify-center transition-all shrink-0',
                 isActive
                   ? 'bg-accent-soft text-accent border-border-strong shadow-[var(--shadow-neo)]'
                   : 'bg-surface text-secondary border-border-subtle hover:border-border-strong hover:text-primary hover:bg-surface-elevated',
@@ -130,9 +143,9 @@ export function TopNav({ onOpenQuickAdd }: TopNavProps) {
             title={`Profil — ${user?.displayName ?? 'Pengguna'}`}
             className={({ isActive }) =>
               [
-                'w-11 h-11 rounded-full border-[1.5px] overflow-hidden flex items-center justify-center transition-all shrink-0',
+                'w-11 h-11 rounded-full border-[length:var(--card-border-width)] overflow-hidden flex items-center justify-center transition-all shrink-0',
                 isActive
-                  ? 'border-border-strong shadow-[var(--shadow-neo)] ring-2 ring-accent/40'
+                  ? 'border-accent shadow-[var(--shadow-neo)] ring-2 ring-accent/35'
                   : 'border-border-strong bg-surface hover:shadow-[var(--shadow-neo)]',
               ].join(' ')
             }

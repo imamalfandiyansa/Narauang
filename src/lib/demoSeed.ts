@@ -141,57 +141,7 @@ function applySeedTransactionToWallets(
   }
 }
 
-export function createDemoSeedData(): DemoDatabaseState {
-  const nowIso = new Date().toISOString();
-  const today = getTodayDateString();
-
-  // 1. Dompet awal (Dual-Currency IDR & USD)
-  const wallets: Wallet[] = [
-    {
-      id: 'demo-wallet-cash',
-      user_id: DEMO_USER_ID,
-      name: 'Cash',
-      currency: 'IDR',
-      type: 'cash',
-      icon: 'banknote',
-      color: '#10B981',
-      initial_balance: 1_250_000,
-      current_balance: 1_250_000,
-      is_archived: false,
-      created_at: nowIso,
-      updated_at: nowIso,
-    },
-    {
-      id: 'demo-wallet-bank',
-      user_id: DEMO_USER_ID,
-      name: 'Bank / E-Wallet',
-      currency: 'IDR',
-      type: 'bank',
-      icon: 'landmark',
-      color: '#3B82F6',
-      initial_balance: 4_800_000,
-      current_balance: 4_800_000,
-      is_archived: false,
-      created_at: nowIso,
-      updated_at: nowIso,
-    },
-    {
-      id: 'demo-wallet-usd',
-      user_id: DEMO_USER_ID,
-      name: 'Investasi USD',
-      currency: 'USD',
-      type: 'investment',
-      icon: 'trending-up',
-      color: '#8B5CF6',
-      initial_balance: 250,
-      current_balance: 250,
-      is_archived: false,
-      created_at: nowIso,
-      updated_at: nowIso,
-    },
-  ];
-
-  // 2. Kategori Induk & Sub-Kategori Bawaan (selaras dengan docs/DATABASE.sql)
+function createDefaultDemoCategories(nowIso: string): Category[] {
   const makeCat = (
     id: string,
     parent_id: string | null,
@@ -212,7 +162,7 @@ export function createDemoSeedData(): DemoDatabaseState {
     updated_at: nowIso,
   });
 
-  const categories: Category[] = [
+  return [
     // [1] Makanan & Minuman
     makeCat('cat-food', null, 'Makanan & Minuman', 'expense', 'utensils', '#F97316'),
     makeCat('cat-food-daily', 'cat-food', 'Makan Harian', 'expense', 'soup', '#F97316'),
@@ -270,6 +220,149 @@ export function createDemoSeedData(): DemoDatabaseState {
     makeCat('cat-other-expense', null, 'Lainnya', 'expense', 'ellipsis', '#64748B'),
     makeCat('cat-other-income', null, 'Pemasukan Lainnya', 'income', 'plus-circle', '#64748B'),
   ];
+}
+
+/**
+ * Kondisi akun bersih (selaras dengan RPC `reset_my_account_data` di Supabase):
+ * 3 dompet default bersaldo 0 + 10 kategori bawaan, 0 transaksi, 0 check-in, Level 1 / 0 XP.
+ */
+export function createCleanDemoAccountData(): DemoDatabaseState {
+  const nowIso = new Date().toISOString();
+
+  const wallets: Wallet[] = [
+    {
+      id: 'demo-wallet-cash',
+      user_id: DEMO_USER_ID,
+      name: 'Cash',
+      currency: 'IDR',
+      type: 'cash',
+      icon: 'banknote',
+      color: '#10B981',
+      initial_balance: 0,
+      current_balance: 0,
+      is_archived: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-wallet-bank',
+      user_id: DEMO_USER_ID,
+      name: 'Bank / E-Wallet',
+      currency: 'IDR',
+      type: 'bank',
+      icon: 'landmark',
+      color: '#3B82F6',
+      initial_balance: 0,
+      current_balance: 0,
+      is_archived: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-wallet-usd',
+      user_id: DEMO_USER_ID,
+      name: 'Investasi USD',
+      currency: 'USD',
+      type: 'investment',
+      icon: 'trending-up',
+      color: '#8B5CF6',
+      initial_balance: 0,
+      current_balance: 0,
+      is_archived: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+  ];
+
+  const preferences: UserPreferences = {
+    user_id: DEMO_USER_ID,
+    theme: 'system',
+    usd_to_idr_rate: DEFAULT_USD_TO_IDR_RATE,
+    show_combined_balance: false,
+    has_customized_home: false,
+    home_widgets: DEFAULT_HOME_WIDGETS.map((w) => ({ ...w })),
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+
+  const gamificationProfile: GamificationProfile = {
+    user_id: DEMO_USER_ID,
+    xp: 0,
+    level: 1,
+    current_streak: 0,
+    longest_streak: 0,
+    last_checkin_date: null,
+    total_no_spend_days: 0,
+    streak_freezes_available: 0,
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+
+  return {
+    version: 1,
+    wallets,
+    categories: createDefaultDemoCategories(nowIso),
+    transactions: [],
+    preferences,
+    gamificationProfile,
+    dailyCheckins: [],
+    badgeDefinitions: DEFAULT_BADGE_DEFINITIONS.map((b) => ({ ...b })),
+    userBadges: [],
+  };
+}
+
+export function createDemoSeedData(): DemoDatabaseState {
+  const nowIso = new Date().toISOString();
+  const today = getTodayDateString();
+
+  // 1. Dompet awal (Dual-Currency IDR & USD)
+  const wallets: Wallet[] = [
+    {
+      id: 'demo-wallet-cash',
+      user_id: DEMO_USER_ID,
+      name: 'Cash',
+      currency: 'IDR',
+      type: 'cash',
+      icon: 'banknote',
+      color: '#10B981',
+      initial_balance: 1_250_000,
+      current_balance: 1_250_000,
+      is_archived: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-wallet-bank',
+      user_id: DEMO_USER_ID,
+      name: 'Bank / E-Wallet',
+      currency: 'IDR',
+      type: 'bank',
+      icon: 'landmark',
+      color: '#3B82F6',
+      initial_balance: 4_800_000,
+      current_balance: 4_800_000,
+      is_archived: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-wallet-usd',
+      user_id: DEMO_USER_ID,
+      name: 'Investasi USD',
+      currency: 'USD',
+      type: 'investment',
+      icon: 'trending-up',
+      color: '#8B5CF6',
+      initial_balance: 250,
+      current_balance: 250,
+      is_archived: false,
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+  ];
+
+  // 2. Kategori Induk & Sub-Kategori Bawaan (selaras dengan docs/DATABASE.sql)
+  const categories: Category[] = createDefaultDemoCategories(nowIso);
 
   // 3. 25 Transaksi realistis 30 hari terakhir (termasuk transfer IDR -> USD)
   type SeedTxInput =

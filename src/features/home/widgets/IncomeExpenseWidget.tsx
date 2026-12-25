@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, BarChart3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardHeader, CardTitle } from '../../../components/ui';
 import { getTodayDateString } from '../../../lib/date';
@@ -41,9 +41,17 @@ export function IncomeExpenseWidget({
   const currencyDisplay = getAnalyticsDisplayCurrency(filter.currency);
 
   return (
-    <Card variant="default" className="space-y-4">
+    <Card variant="analytics" className="space-y-4">
       <CardHeader className="mb-0">
-        <CardTitle>Pemasukan vs Pengeluaran</CardTitle>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            aria-hidden="true"
+            className="w-8 h-8 rounded-xl bg-accent-soft text-accent border border-accent/25 flex items-center justify-center shrink-0"
+          >
+            <BarChart3 className="h-4 w-4" />
+          </span>
+          <CardTitle className="truncate">Pemasukan vs Pengeluaran</CardTitle>
+        </div>
         <Link
           to="/profile?tab=analytics"
           className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline shrink-0"

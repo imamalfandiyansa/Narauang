@@ -47,11 +47,7 @@ export function BalanceSummaryWidget({
   }, [activeWallets, usdToIdrRate]);
 
   return (
-    <Card
-      variant="accent"
-      padding="md"
-      className="h-full flex flex-col justify-between gap-4"
-    >
+    <Card variant="accent" padding="md" className="space-y-4">
       <div>
         <CardHeader className="mb-2">
           <div className="min-w-0">

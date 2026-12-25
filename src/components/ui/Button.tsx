@@ -1,10 +1,16 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+type NativeButtonProps = Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'onAnimationStart' | 'onDragStart' | 'onDragEnd' | 'onDrag'
+>;
+
+export interface ButtonProps extends NativeButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   rounded?: 'xl' | 'full';
@@ -15,8 +21,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-accent hover:bg-accent-hover text-on-accent neo-interactive font-semibold',
-  secondary: 'bg-surface hover:bg-surface-elevated text-primary neo-interactive font-semibold',
+  primary:
+    'bg-accent hover:bg-accent-hover text-on-accent neo-interactive font-semibold',
+  secondary:
+    'bg-surface hover:bg-surface-elevated text-primary neo-interactive font-semibold',
   ghost:
     'bg-transparent text-secondary hover:bg-surface-elevated hover:text-primary font-medium transition-colors',
   danger:
@@ -51,10 +59,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const radiusClass = rounded === 'full' ? 'rounded-full' : 'rounded-xl';
 
   return (
-    <button
+    <motion.button
       ref={ref}
       type={type}
       disabled={isDisabled}
+      whileTap={isDisabled ? undefined : { scale: 0.97 }}
+      transition={{ duration: 0.12 }}
       className={[
         'inline-flex items-center justify-center select-none cursor-pointer',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
@@ -78,6 +88,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {!isLoading && rightIcon && (
         <span className="inline-flex shrink-0">{rightIcon}</span>
       )}
-    </button>
+    </motion.button>
   );
 });

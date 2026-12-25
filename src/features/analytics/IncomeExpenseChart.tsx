@@ -109,13 +109,13 @@ export function IncomeExpenseChart({
             dataKey="label"
             axisLine={false}
             tickLine={false}
-            tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+            tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
             width={58}
-            tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+            tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
             tickFormatter={(val: number) =>
               val === 0
                 ? '0'

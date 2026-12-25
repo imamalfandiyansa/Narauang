@@ -15,6 +15,7 @@ import {
   Card,
   CardHeader,
   Modal,
+  StaggerItem,
   Switch,
 } from '../../components/ui';
 import { formatIDR, formatUSD } from '../../lib/currency';
@@ -331,49 +332,50 @@ export function WalletsPage() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {activeWallets.map((wallet) => (
-            <WalletVisualCard
-              key={wallet.id}
-              wallet={wallet}
-              showInitialBalance
-              footer={
-                <div className="flex items-center justify-between gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<Pencil className="h-3.5 w-3.5" />}
-                    onClick={() => handleOpenEdit(wallet)}
-                  >
-                    Edit
-                  </Button>
-
-                  <div className="flex items-center gap-1">
+          {activeWallets.map((wallet, idx) => (
+            <StaggerItem key={wallet.id} index={idx}>
+              <WalletVisualCard
+                wallet={wallet}
+                showInitialBalance
+                footer={
+                  <div className="flex items-center justify-between gap-2">
                     <Button
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
-                      leftIcon={<Archive className="h-3.5 w-3.5" />}
-                      disabled={isActionLoading}
-                      onClick={() => void handleToggleArchive(wallet, true)}
-                      title="Arsipkan dompet tanpa menghapus riwayat transaksi"
+                      leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                      onClick={() => handleOpenEdit(wallet)}
                     >
-                      Arsipkan
+                      Edit
                     </Button>
 
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={isActionLoading}
-                      onClick={() => setPendingActionWallet(wallet)}
-                      aria-label={`Hapus dompet ${wallet.name}`}
-                      title="Hapus permanen"
-                      className="text-expense hover:bg-expense-soft hover:text-expense"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<Archive className="h-3.5 w-3.5" />}
+                        disabled={isActionLoading}
+                        onClick={() => void handleToggleArchive(wallet, true)}
+                        title="Arsipkan dompet tanpa menghapus riwayat transaksi"
+                      >
+                        Arsipkan
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={isActionLoading}
+                        onClick={() => setPendingActionWallet(wallet)}
+                        aria-label={`Hapus dompet ${wallet.name}`}
+                        title="Hapus permanen"
+                        className="text-expense hover:bg-expense-soft hover:text-expense"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              }
-            />
+                }
+              />
+            </StaggerItem>
           ))}
         </div>
       )}

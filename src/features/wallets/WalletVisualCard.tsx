@@ -110,7 +110,7 @@ export function WalletVisualCard({
   return (
     <div
       className={[
-        'rounded-2xl border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] overflow-hidden flex flex-col',
+        'rounded-2xl border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-card)] overflow-hidden flex flex-col',
         wallet.is_archived ? 'opacity-85' : '',
         className,
       ]

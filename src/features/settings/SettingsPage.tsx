@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -8,8 +9,10 @@ import {
   Moon,
   RotateCcw,
   Save,
+  ShieldAlert,
   Sparkles,
   Sun,
+  Trash2,
 } from 'lucide-react';
 import { useTheme } from '../../app/ThemeProvider';
 import { useToast } from '../../app/ToastProvider';
@@ -21,6 +24,7 @@ import {
   CardHeader,
   CardTitle,
   CurrencyInput,
+  Input,
   Modal,
 } from '../../components/ui';
 import {
@@ -53,7 +57,7 @@ const THEME_CHOICES: {
   {
     value: 'dark',
     label: 'Dark',
-    sublabel: 'Deep Forest',
+    sublabel: 'Charcoal Emerald',
     icon: Moon,
   },
   {
@@ -68,6 +72,7 @@ const QUICK_RATE_PRESETS = [15500, 16000, 16500, 17000] as const;
 
 export function SettingsPage() {
   const repository = useRepository();
+  const navigate = useNavigate();
   const { user, mode, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const { showToast } = useToast();
@@ -85,8 +90,14 @@ export function SettingsPage() {
   const [rateError, setRateError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  // Modal Reset Data Contoh Mode Demo
+  const [isResetDemoModalOpen, setIsResetDemoModalOpen] = useState(false);
   const [isResettingDemo, setIsResettingDemo] = useState(false);
+
+  // Modal Zona Bahaya: Reset Semua Data Akun (2-langkah ketik "RESET")
+  const [isResetAccountModalOpen, setIsResetAccountModalOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [isResettingAccount, setIsResettingAccount] = useState(false);
 
   const loadPreferences = useCallback(async () => {
     setIsLoading(true);
@@ -119,7 +130,7 @@ export function SettingsPage() {
         nextTheme === 'light'
           ? 'Light (Warm Sage)'
           : nextTheme === 'dark'
-            ? 'Dark (Deep Forest)'
+            ? 'Dark (Charcoal Emerald)'
             : 'Ikuti Sistem';
       showToast({
         title: 'Tema tersimpan',
@@ -229,12 +240,12 @@ export function SettingsPage() {
       setPreferences(freshPrefs);
       setRateValue(freshPrefs.usd_to_idr_rate);
       setTheme(freshPrefs.theme);
-      setIsResetModalOpen(false);
+      setIsResetDemoModalOpen(false);
       emitDataChanged('all');
       showToast({
-        title: 'Data Mode Demo direset',
+        title: 'Data contoh Demo dimuat ulang',
         description:
-          'Dompet, kategori, 25 transaksi contoh, dan progres gamifikasi kembali ke awal.',
+          'Dompet, kategori, 25 transaksi contoh, dan progres gamifikasi kembali ke seed awal.',
         variant: 'info',
       });
     } catch (err) {
@@ -249,6 +260,56 @@ export function SettingsPage() {
     }
   };
 
+  const handleOpenResetAccountModal = () => {
+    setResetConfirmText('');
+    setIsResetAccountModalOpen(true);
+  };
+
+  const handleConfirmResetAllAccountData = async () => {
+    if (resetConfirmText.trim() !== 'RESET') return;
+    setIsResettingAccount(true);
+    try {
+      await repository.resetAccountData();
+
+      // Muat ulang seluruh state dasar (preferensi, dompet, kategori, transaksi, gamifikasi)
+      const [freshPrefs] = await Promise.all([
+        repository.preferences.get(),
+        repository.wallets.getAll(true),
+        repository.categories.getAll(),
+        repository.transactions.getList(),
+        repository.gamification.getProfile(),
+        repository.gamification.getUserBadges(),
+      ]);
+
+      setPreferences(freshPrefs);
+      setRateValue(freshPrefs.usd_to_idr_rate);
+      setTheme(freshPrefs.theme);
+      setResetConfirmText('');
+      setIsResetAccountModalOpen(false);
+      emitDataChanged('all');
+
+      showToast({
+        title: 'Semua data akun berhasil direset',
+        description:
+          'Akun dikembalikan ke 3 dompet default bersaldo 0 dan 10 kategori bawaan.',
+        variant: 'success',
+      });
+
+      navigate('/', { replace: true });
+    } catch (err) {
+      showToast({
+        title: 'Gagal mereset data akun',
+        description:
+          err instanceof Error
+            ? err.message
+            : 'Terjadi kendala saat mereset data. Coba lagi nanti.',
+        variant: 'error',
+      });
+    } finally {
+      setIsResettingAccount(false);
+    }
+  };
+
   const validPreviewRate =
     rateValue !== null && Number.isFinite(rateValue) && rateValue > 0
       ? rateValue
@@ -258,6 +319,8 @@ export function SettingsPage() {
     preferences !== null &&
     rateValue !== null &&
     rateValue !== preferences.usd_to_idr_rate;
+
+  const isResetConfirmationMatched = resetConfirmText.trim() === 'RESET';
 
   const initials = (user?.displayName ?? 'N')
     .split(' ')
@@ -339,7 +402,7 @@ export function SettingsPage() {
                     className={[
                       'flex items-center gap-2.5 px-3.5 py-3 rounded-xl text-left transition-all cursor-pointer disabled:opacity-60',
                       active
-                        ? 'bg-accent-soft text-accent border-[1.5px] border-border-strong shadow-[var(--shadow-neo)]'
+                        ? 'bg-accent-soft text-accent border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]'
                         : 'bg-surface-elevated text-secondary border border-border-subtle hover:text-primary',
                     ].join(' ')}
                   >
@@ -359,7 +422,7 @@ export function SettingsPage() {
           </Card>
 
           {/* 2. Kurs USD -> IDR (Live + Tetap Bisa Diedit Manual) */}
-          <Card variant="default">
+          <Card variant="analytics">
             <CardHeader>
               <div className="min-w-0">
                 <CardTitle>Kurs USD → IDR</CardTitle>
@@ -462,9 +525,9 @@ export function SettingsPage() {
             </form>
           </Card>
 
-          {/* 3. Reset Data Demo (Khusus mode === 'demo') */}
+          {/* 3. Reset Data Contoh Mode Demo (Khusus mode === 'demo') */}
           {mode === 'demo' && (
-            <Card variant="default">
+            <Card variant="streak">
               <CardHeader>
                 <div>
                   <CardTitle className="flex items-center gap-2">
@@ -472,11 +535,11 @@ export function SettingsPage() {
                       className="h-4 w-4 text-streak"
                       aria-hidden="true"
                     />
-                    Data Mode Demo
+                    Data Contoh Mode Demo
                   </CardTitle>
                   <CardDescription className="mt-0.5">
-                    Data disimpan lokal di browser ini dan dapat dikembalikan ke
-                    seed contoh kapan saja.
+                    Muat ulang 25 transaksi contoh realistis untuk mencoba
+                    analitik dan kalender.
                   </CardDescription>
                 </div>
                 <Badge variant="streak">Lokal</Badge>
@@ -493,9 +556,9 @@ export function SettingsPage() {
                   variant="secondary"
                   size="md"
                   leftIcon={<RotateCcw className="h-4 w-4" />}
-                  onClick={() => setIsResetModalOpen(true)}
+                  onClick={() => setIsResetDemoModalOpen(true)}
                 >
-                  Reset Data Demo
+                  Muat Ulang Data Demo
                 </Button>
               </div>
             </Card>
@@ -540,7 +603,7 @@ export function SettingsPage() {
               </p>
 
               <Button
-                variant="danger"
+                variant="secondary"
                 size="md"
                 leftIcon={<LogOut className="h-4 w-4" />}
                 onClick={() => void signOut()}
@@ -549,28 +612,65 @@ export function SettingsPage() {
               </Button>
             </div>
           </Card>
+
+          {/* 5. Zona Bahaya — Reset Semua Data Akun */}
+          <Card variant="danger">
+            <CardHeader>
+              <div className="min-w-0">
+                <CardTitle className="flex items-center gap-2 text-expense">
+                  <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Zona Bahaya
+                </CardTitle>
+                <CardDescription className="mt-0.5">
+                  Tindakan permanen untuk mengosongkan dan mengatur ulang
+                  seluruh data keuangan akunmu.
+                </CardDescription>
+              </div>
+              <Badge variant="expense" className="shrink-0">
+                Permanen
+              </Badge>
+            </CardHeader>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-xs text-secondary max-w-md leading-relaxed">
+                Hapus permanen seluruh transaksi, dompet &amp; kategori kustom,
+                riwayat check-in, streak, XP, dan badge, lalu kembalikan ke 3
+                dompet awal bersaldo 0 &amp; 10 kategori bawaan tanpa keluar
+                dari sesi login.
+              </p>
+
+              <Button
+                variant="danger"
+                size="md"
+                leftIcon={<Trash2 className="h-4 w-4" />}
+                onClick={handleOpenResetAccountModal}
+              >
+                Reset Semua Data Akun
+              </Button>
+            </div>
+          </Card>
         </>
       )}
 
-      {/* Modal Konfirmasi Reset Data Demo */}
+      {/* Modal Konfirmasi Muat Ulang Data Contoh Demo */}
       <Modal
-        isOpen={isResetModalOpen}
+        isOpen={isResetDemoModalOpen}
         onClose={() => {
-          if (!isResettingDemo) setIsResetModalOpen(false);
+          if (!isResettingDemo) setIsResetDemoModalOpen(false);
         }}
-        title="Reset Data Mode Demo?"
+        title="Muat Ulang Data Contoh Demo?"
         size="sm"
       >
         <div className="space-y-4">
-          <div className="rounded-xl bg-expense-soft border border-expense/40 p-3.5 flex items-start gap-2.5">
+          <div className="rounded-xl bg-streak-soft border border-streak/40 p-3.5 flex items-start gap-2.5">
             <AlertTriangle
-              className="h-4 w-4 text-expense shrink-0 mt-0.5"
+              className="h-4 w-4 text-streak shrink-0 mt-0.5"
               aria-hidden="true"
             />
             <p className="text-xs leading-relaxed text-secondary">
               Seluruh perubahan dompet, kategori, transaksi, kurs, dan susunan
-              widget Home di Mode Demo akan dihapus dan dikembalikan ke data
-              contoh awal.
+              widget Home di Mode Demo akan diganti kembali dengan data contoh
+              awal (25 transaksi).
             </p>
           </div>
 
@@ -578,17 +678,82 @@ export function SettingsPage() {
             <Button
               variant="ghost"
               disabled={isResettingDemo}
-              onClick={() => setIsResetModalOpen(false)}
+              onClick={() => setIsResetDemoModalOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="primary"
+              isLoading={isResettingDemo}
+              leftIcon={<RotateCcw className="h-4 w-4" />}
+              onClick={() => void handleConfirmResetDemo()}
+            >
+              Ya, Muat Ulang Seed
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal Konfirmasi 2-Langkah: Reset Semua Data Akun */}
+      <Modal
+        isOpen={isResetAccountModalOpen}
+        onClose={() => {
+          if (!isResettingAccount) setIsResetAccountModalOpen(false);
+        }}
+        title="Reset Semua Data Akun?"
+        description="Tindakan ini tidak dapat dibatalkan."
+        size="md"
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl bg-expense-soft border border-expense/40 p-3.5 flex items-start gap-2.5">
+            <AlertTriangle
+              className="h-4 w-4 text-expense shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="text-xs leading-relaxed text-secondary space-y-1.5">
+              <p className="font-bold text-expense">
+                Seluruh data keuanganmu akan dihapus permanen:
+              </p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                <li>Semua riwayat transaksi pemasukan, pengeluaran &amp; transfer</li>
+                <li>Semua dompet kustom &amp; kategori kustom</li>
+                <li>Riwayat check-in, streak harian, XP, level, dan badge</li>
+              </ul>
+              <p>
+                Akun akan dikembalikan ke kondisi awal bersih:{' '}
+                <span className="font-semibold text-primary">
+                  3 dompet default bersaldo 0 + 10 kategori bawaan
+                </span>
+                . Akun Google &amp; sesi loginmu tetap aktif.
+              </p>
+            </div>
+          </div>
+
+          <Input
+            label='Ketik "RESET" untuk mengonfirmasi'
+            placeholder="RESET"
+            value={resetConfirmText}
+            onChange={(e) => setResetConfirmText(e.target.value)}
+            autoComplete="off"
+            helperText="Tombol hapus baru aktif setelah kata RESET diketik persis (huruf kapital)."
+          />
+
+          <div className="pt-2 flex items-center justify-end gap-2">
+            <Button
+              variant="ghost"
+              disabled={isResettingAccount}
+              onClick={() => setIsResetAccountModalOpen(false)}
             >
               Batal
             </Button>
             <Button
               variant="danger"
-              isLoading={isResettingDemo}
-              leftIcon={<RotateCcw className="h-4 w-4" />}
-              onClick={() => void handleConfirmResetDemo()}
+              disabled={!isResetConfirmationMatched}
+              isLoading={isResettingAccount}
+              leftIcon={<Trash2 className="h-4 w-4" />}
+              onClick={() => void handleConfirmResetAllAccountData()}
             >
-              Ya, Reset Data Demo
+              Reset Permanen Sekarang
             </Button>
           </div>
         </div>

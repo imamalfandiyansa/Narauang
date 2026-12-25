@@ -23,6 +23,7 @@ export interface CashflowCalendarProps {
   onNavigateNext: () => void;
   onGoToday?: () => void;
   headerExtra?: ReactNode;
+  className?: string;
 }
 
 function formatCompactCellNumber(
@@ -64,6 +65,7 @@ export function CashflowCalendar({
   onNavigateNext,
   onGoToday,
   headerExtra,
+  className = '',
 }: CashflowCalendarProps) {
   const today = getTodayDateString();
 
@@ -76,9 +78,13 @@ export function CashflowCalendar({
       : formatMonthYear(referenceDate);
 
   return (
-    <Card variant="default" padding="md" className="overflow-hidden">
-      {/* Header Navigasi Kalender */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <Card
+      variant="default"
+      padding="none"
+      className={['overflow-hidden', className].filter(Boolean).join(' ')}
+    >
+      {/* Strip Header Bulan Bernuansa Emerald-Mist */}
+      <div className="bg-calendar-header border-b border-border-subtle px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Button
             variant="secondary"
@@ -118,6 +124,9 @@ export function CashflowCalendar({
           {headerExtra}
         </div>
       </div>
+
+      {/* Konten Grid Kalender */}
+      <div className="p-4 sm:p-5">
 
       {/* Label Hari (Sen - Min) */}
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5 mb-1.5">
@@ -350,6 +359,7 @@ export function CashflowCalendar({
           <span className="w-2 h-2 rounded-full bg-transfer" aria-hidden="true" />
           Transfer
         </span>
+      </div>
       </div>
     </Card>
   );

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, SlidersHorizontal } from 'lucide-react';
 import { useToast } from '../../app/ToastProvider';
-import { Button, Card } from '../../components/ui';
+import { Button, Card, StaggerItem } from '../../components/ui';
 import { DEFAULT_USD_TO_IDR_RATE } from '../../lib/currency';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
 import { formatDisplayDate, getTodayDateString } from '../../lib/date';
-import { normalizeHomeWidgets } from '../../lib/homeWidgets';
+import {
+  distributeWidgetsToMasonryColumns,
+  normalizeHomeWidgets,
+} from '../../lib/homeWidgets';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
   evaluateAndSyncGamification,
@@ -31,20 +34,28 @@ import { IncomeExpenseWidget } from './widgets/IncomeExpenseWidget';
 import { RecentTransactionsWidget } from './widgets/RecentTransactionsWidget';
 import { WalletCardsWidget } from './widgets/WalletCardsWidget';
 
-const WIDGET_COL_SPANS: Record<HomeWidgetId, string> = {
-  balance_summary: 'md:col-span-6',
-  wallet_cards: 'md:col-span-6',
-  cashflow_calendar: 'md:col-span-7',
-  gamification_streak: 'md:col-span-5',
-  income_expense_chart: 'md:col-span-7',
-  category_donut: 'md:col-span-5',
-  recent_transactions: 'md:col-span-12',
-};
+function useIsLargeDesktop(): boolean {
+  const [isLarge, setIsLarge] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return true;
+    return window.matchMedia('(min-width: 1024px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const handler = (event: MediaQueryListEvent) => setIsLarge(event.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  return isLarge;
+}
 
 export function HomePage() {
   const repository = useRepository();
   const { user } = useAuth();
   const { showToast, showBadgeToast } = useToast();
+  const isLargeDesktop = useIsLargeDesktop();
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [transactions, setTransactions] = useState<TransactionWithRelations[]>(
@@ -103,6 +114,11 @@ export function HomePage() {
   const visibleWidgets = useMemo(
     () => orderedWidgets.filter((w) => w.visible),
     [orderedWidgets],
+  );
+
+  const masonryColumns = useMemo(
+    () => distributeWidgetsToMasonryColumns(visibleWidgets),
+    [visibleWidgets],
   );
 
   const usdToIdrRate =
@@ -188,7 +204,7 @@ export function HomePage() {
     }
   };
 
-  const renderWidget = (widgetId: HomeWidgetId) => {
+  const renderWidget = (widgetId: HomeWidgetId, isFullWidth: boolean) => {
     switch (widgetId) {
       case 'balance_summary':
         return (
@@ -200,7 +216,9 @@ export function HomePage() {
           />
         );
       case 'wallet_cards':
-        return <WalletCardsWidget wallets={wallets} />;
+        return (
+          <WalletCardsWidget wallets={wallets} isFullWidth={isFullWidth} />
+        );
       case 'cashflow_calendar':
         return (
           <CashflowCalendarWidget
@@ -223,6 +241,7 @@ export function HomePage() {
             transactions={transactions}
             wallets={wallets}
             usdToIdrRate={usdToIdrRate}
+            isFullWidth={isFullWidth}
           />
         );
       case 'gamification_streak':
@@ -279,13 +298,17 @@ export function HomePage() {
         </div>
       )}
 
-      {/* Bento Grid 12 Kolom (Desktop) / 1 Kolom (Mobile) */}
+      {/* Height-Balanced 2-Column Masonry di Desktop (>= 1024px) | 1 Kolom Berurutan di Mobile/Tablet (< 1024px) */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
-          <div className="md:col-span-6 h-56 rounded-2xl bg-surface-elevated animate-pulse" />
-          <div className="md:col-span-6 h-56 rounded-2xl bg-surface-elevated animate-pulse" />
-          <div className="md:col-span-7 h-72 rounded-2xl bg-surface-elevated animate-pulse" />
-          <div className="md:col-span-5 h-72 rounded-2xl bg-surface-elevated animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 items-start">
+          <div className="flex flex-col gap-4 lg:gap-5">
+            <div className="h-48 rounded-2xl bg-surface-elevated animate-pulse" />
+            <div className="h-72 rounded-2xl bg-surface-elevated animate-pulse" />
+          </div>
+          <div className="flex flex-col gap-4 lg:gap-5">
+            <div className="h-52 rounded-2xl bg-surface-elevated animate-pulse" />
+            <div className="h-56 rounded-2xl bg-surface-elevated animate-pulse" />
+          </div>
         </div>
       ) : visibleWidgets.length === 0 ? (
         <Card variant="subtle" className="py-12 text-center">
@@ -310,19 +333,49 @@ export function HomePage() {
             </Button>
           </div>
         </Card>
+      ) : visibleWidgets.length === 1 ? (
+        <div className="grid grid-cols-1 gap-4 lg:gap-5">
+          <StaggerItem index={0} className="min-w-0 h-auto">
+            {renderWidget(visibleWidgets[0].id, true)}
+          </StaggerItem>
+        </div>
+      ) : isLargeDesktop ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+          <div className="flex flex-col gap-5 min-w-0">
+            {masonryColumns.leftCol.map((widget, idx) => (
+              <StaggerItem
+                key={widget.id}
+                index={idx * 2}
+                className="min-w-0 h-auto"
+              >
+                {renderWidget(widget.id, false)}
+              </StaggerItem>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-5 min-w-0">
+            {masonryColumns.rightCol.map((widget, idx) => (
+              <StaggerItem
+                key={widget.id}
+                index={idx * 2 + 1}
+                className="min-w-0 h-auto"
+              >
+                {renderWidget(widget.id, false)}
+              </StaggerItem>
+            ))}
+          </div>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-stretch">
-          {visibleWidgets.map((widget) => {
-            const colSpanClass =
-              visibleWidgets.length === 1
-                ? 'md:col-span-12'
-                : WIDGET_COL_SPANS[widget.id];
-            return (
-              <div key={widget.id} className={`${colSpanClass} min-w-0`}>
-                {renderWidget(widget.id)}
-              </div>
-            );
-          })}
+        <div className="flex flex-col gap-4">
+          {visibleWidgets.map((widget, idx) => (
+            <StaggerItem
+              key={widget.id}
+              index={idx}
+              className="min-w-0 h-auto"
+            >
+              {renderWidget(widget.id, false)}
+            </StaggerItem>
+          ))}
         </div>
       )}
 

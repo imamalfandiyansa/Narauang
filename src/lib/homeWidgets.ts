@@ -9,6 +9,54 @@ const VALID_WIDGET_IDS = new Set<HomeWidgetId>(
 );
 
 /**
+ * Bobot estimasi tinggi alami tiap widget Home untuk menyeimbangkan
+ * 2 kolom Masonry di Desktop (>= 1024px) tanpa memaksa kartu melar.
+ */
+export const HOME_WIDGET_HEIGHT_WEIGHTS: Record<HomeWidgetId, number> = {
+  cashflow_calendar: 3.2,
+  income_expense_chart: 2.2,
+  recent_transactions: 2.2,
+  category_donut: 1.8,
+  balance_summary: 1.3,
+  wallet_cards: 1.3,
+  gamification_streak: 1.2,
+};
+
+export interface MasonryColumnsResult {
+  leftCol: HomeWidgetConfig[];
+  rightCol: HomeWidgetConfig[];
+  leftWeight: number;
+  rightWeight: number;
+}
+
+/**
+ * Membagi widget aktif ke dalam 2 kolom independen (leftCol & rightCol)
+ * berdasarkan bobot estimasi tinggi secara berurutan mengikuti pilihan pengguna.
+ * Setiap widget masuk ke kolom dengan total bobot lebih kecil (jika sama -> leftCol).
+ */
+export function distributeWidgetsToMasonryColumns(
+  visibleWidgets: HomeWidgetConfig[],
+): MasonryColumnsResult {
+  const leftCol: HomeWidgetConfig[] = [];
+  const rightCol: HomeWidgetConfig[] = [];
+  let leftWeight = 0;
+  let rightWeight = 0;
+
+  for (const widget of visibleWidgets) {
+    const weight = HOME_WIDGET_HEIGHT_WEIGHTS[widget.id] ?? 1.5;
+    if (leftWeight <= rightWeight) {
+      leftCol.push(widget);
+      leftWeight = Math.round((leftWeight + weight) * 100) / 100;
+    } else {
+      rightCol.push(widget);
+      rightWeight = Math.round((rightWeight + weight) * 100) / 100;
+    }
+  }
+
+  return { leftCol, rightCol, leftWeight, rightWeight };
+}
+
+/**
  * Menormalisasi susunan widget Home dari Supabase maupun localStorage Mode Demo.
  * - Mempertahankan urutan & visibilitas widget yang sudah tersimpan oleh pengguna.
  * - Secara otomatis menyisipkan widget baru (mis. `wallet_cards` bagi pengguna lama

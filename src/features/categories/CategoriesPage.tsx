@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   CornerDownRight,
@@ -17,6 +18,7 @@ import {
   CardTitle,
   CategoryIcon,
   Modal,
+  SPRING_SNAPPY,
 } from '../../components/ui';
 import { emitDataChanged } from '../../lib/dataEvents';
 import { useRepository } from '../../repositories/RepositoryContext';
@@ -206,7 +208,7 @@ export function CategoriesPage() {
         </Button>
       </div>
 
-      {/* Mode Switcher: Kelola Kategori vs Rincian Sub-Kategori */}
+      {/* Mode Switcher: Kelola Kategori vs Rincian Sub-Kategori (Sliding Pills) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
@@ -219,14 +221,25 @@ export function CategoriesPage() {
             aria-selected={activeView === 'manage'}
             onClick={() => setActiveView('manage')}
             className={[
-              'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 cursor-pointer',
+              'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer',
               activeView === 'manage'
-                ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
-                : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+                ? 'text-primary font-semibold'
+                : 'text-secondary hover:text-primary font-medium',
             ].join(' ')}
           >
-            <TagsIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Kelola Kategori</span>
+            {activeView === 'manage' && (
+              <motion.span
+                layoutId="categories-view-pill"
+                transition={SPRING_SNAPPY}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+              />
+            )}
+            <TagsIcon
+              className="relative z-10 h-3.5 w-3.5"
+              aria-hidden="true"
+            />
+            <span className="relative z-10">Kelola Kategori</span>
           </button>
 
           <button
@@ -235,18 +248,26 @@ export function CategoriesPage() {
             aria-selected={activeView === 'breakdown'}
             onClick={() => setActiveView('breakdown')}
             className={[
-              'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-1.5 cursor-pointer',
+              'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 cursor-pointer',
               activeView === 'breakdown'
-                ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
-                : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+                ? 'text-primary font-semibold'
+                : 'text-secondary hover:text-primary font-medium',
             ].join(' ')}
           >
-            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Rincian Sub-Kategori</span>
+            {activeView === 'breakdown' && (
+              <motion.span
+                layoutId="categories-view-pill"
+                transition={SPRING_SNAPPY}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+              />
+            )}
+            <Layers className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+            <span className="relative z-10">Rincian Sub-Kategori</span>
           </button>
         </div>
 
-        {/* Segmented Pill Tabs: Pengeluaran vs Pemasukan */}
+        {/* Segmented Pill Tabs: Pengeluaran vs Pemasukan (Sliding Pill) */}
         <div
           role="tablist"
           aria-label="Filter tipe kategori"
@@ -267,15 +288,23 @@ export function CategoriesPage() {
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.value)}
                 className={[
-                  'px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-2 cursor-pointer',
+                  'relative px-3.5 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer',
                   active
-                    ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
-                    : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+                    ? 'text-primary font-semibold'
+                    : 'text-secondary hover:text-primary font-medium',
                 ].join(' ')}
               >
-                <span>{tab.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="categories-type-pill"
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
                 {activeView === 'manage' && (
-                  <span className="text-[11px] font-numeric px-1.5 py-0.5 rounded-full bg-surface-elevated text-secondary">
+                  <span className="relative z-10 text-[11px] font-numeric px-1.5 py-0.5 rounded-full bg-surface-elevated text-secondary">
                     {tab.count}
                   </span>
                 )}

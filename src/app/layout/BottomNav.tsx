@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -16,7 +17,7 @@ import {
   User,
   Wallet,
 } from 'lucide-react';
-import { Badge, Button, Drawer } from '../../components/ui';
+import { Badge, Button, Drawer, SPRING_SNAPPY } from '../../components/ui';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useRepository } from '../../repositories/RepositoryContext';
 import type { ThemeMode } from '../../types';
@@ -75,6 +76,10 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
   const isDrawerRouteActive = DRAWER_MENU_ITEMS.some((item) =>
     location.pathname.startsWith(item.to),
   );
+  const isHomeActive = location.pathname === '/';
+  const isTxActive = location.pathname.startsWith('/transactions');
+  const isWalletsActive = location.pathname.startsWith('/wallets');
+  const isMenuActive = isMenuOpen || isDrawerRouteActive;
 
   const handleNavigate = (to: string) => {
     setIsMenuOpen(false);
@@ -91,57 +96,77 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
     <>
       <nav
         aria-label="Navigasi mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-surface border-t-[1.5px] border-border-strong px-2 z-30 grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-surface border-t-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-floating-nav)] px-2 z-30 grid grid-cols-5 items-center"
       >
         <NavLink
           to="/"
           end
-          className={({ isActive }) =>
-            [
-              'flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-semibold transition-colors',
-              isActive ? 'text-accent' : 'text-muted hover:text-primary',
-            ].join(' ')
-          }
+          className={[
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors',
+            isHomeActive ? 'text-accent' : 'text-muted hover:text-primary',
+          ].join(' ')}
         >
-          <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
-          <span>Home</span>
+          {isHomeActive && (
+            <motion.span
+              layoutId="mobile-bottomnav-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-accent-soft"
+            />
+          )}
+          <LayoutDashboard className="relative z-10 h-5 w-5" aria-hidden="true" />
+          <span className="relative z-10">Home</span>
         </NavLink>
 
         <NavLink
           to="/transactions"
-          className={({ isActive }) =>
-            [
-              'flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-semibold transition-colors',
-              isActive ? 'text-accent' : 'text-muted hover:text-primary',
-            ].join(' ')
-          }
+          className={[
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors',
+            isTxActive ? 'text-accent' : 'text-muted hover:text-primary',
+          ].join(' ')}
         >
-          <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
-          <span>Transaksi</span>
+          {isTxActive && (
+            <motion.span
+              layoutId="mobile-bottomnav-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-accent-soft"
+            />
+          )}
+          <ArrowLeftRight className="relative z-10 h-5 w-5" aria-hidden="true" />
+          <span className="relative z-10">Transaksi</span>
         </NavLink>
 
         <div className="flex items-center justify-center">
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.92 }}
+            whileHover={{ scale: 1.04 }}
             onClick={onOpenQuickAdd}
             aria-label="Catat Transaksi"
             className="w-12 h-12 -mt-5 rounded-full bg-accent hover:bg-accent-hover text-on-accent neo-interactive flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Plus className="h-6 w-6 stroke-[2.5]" aria-hidden="true" />
-          </button>
+          </motion.button>
         </div>
 
         <NavLink
           to="/wallets"
-          className={({ isActive }) =>
-            [
-              'flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-semibold transition-colors',
-              isActive ? 'text-accent' : 'text-muted hover:text-primary',
-            ].join(' ')
-          }
+          className={[
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors',
+            isWalletsActive ? 'text-accent' : 'text-muted hover:text-primary',
+          ].join(' ')}
         >
-          <Wallet className="h-5 w-5" aria-hidden="true" />
-          <span>Dompet</span>
+          {isWalletsActive && (
+            <motion.span
+              layoutId="mobile-bottomnav-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-accent-soft"
+            />
+          )}
+          <Wallet className="relative z-10 h-5 w-5" aria-hidden="true" />
+          <span className="relative z-10">Dompet</span>
         </NavLink>
 
         <button
@@ -150,14 +175,20 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
           aria-expanded={isMenuOpen}
           aria-haspopup="dialog"
           className={[
-            'flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer',
-            isMenuOpen || isDrawerRouteActive
-              ? 'text-accent'
-              : 'text-muted hover:text-primary',
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer',
+            isMenuActive ? 'text-accent' : 'text-muted hover:text-primary',
           ].join(' ')}
         >
-          <Menu className="h-5 w-5" aria-hidden="true" />
-          <span>Menu</span>
+          {isMenuActive && (
+            <motion.span
+              layoutId="mobile-bottomnav-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-accent-soft"
+            />
+          )}
+          <Menu className="relative z-10 h-5 w-5" aria-hidden="true" />
+          <span className="relative z-10">Menu</span>
         </button>
       </nav>
 
@@ -195,7 +226,7 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
                   className={[
                     'w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all cursor-pointer',
                     isActive
-                      ? 'bg-accent-soft text-accent border-[1.5px] border-border-strong shadow-[var(--shadow-neo)]'
+                      ? 'bg-accent-soft text-accent border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]'
                       : 'bg-surface-elevated/70 hover:bg-surface-elevated text-primary border border-border-subtle',
                   ].join(' ')}
                 >
@@ -247,7 +278,7 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
                     className={[
                       'flex items-center justify-center gap-1.5 h-9 rounded-xl text-xs font-semibold transition-all cursor-pointer',
                       selected
-                        ? 'bg-accent-soft text-accent border-[1.5px] border-border-strong shadow-[var(--shadow-neo)]'
+                        ? 'bg-accent-soft text-accent border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]'
                         : 'bg-surface-elevated text-secondary border border-border-subtle hover:text-primary',
                     ].join(' ')}
                   >

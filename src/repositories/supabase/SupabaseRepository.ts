@@ -8,6 +8,7 @@ import { SupabaseWalletRepo } from './SupabaseWalletRepo';
 
 export class SupabaseRepository implements INarauangRepository {
   readonly mode = 'supabase' as const;
+  private readonly client: SupabaseClient;
   readonly wallets: SupabaseWalletRepo;
   readonly categories: SupabaseCategoryRepo;
   readonly transactions: SupabaseTransactionRepo;
@@ -15,10 +16,18 @@ export class SupabaseRepository implements INarauangRepository {
   readonly gamification: SupabaseGamificationRepo;
 
   constructor(client: SupabaseClient, userId: string) {
+    this.client = client;
     this.wallets = new SupabaseWalletRepo(client, userId);
     this.categories = new SupabaseCategoryRepo(client, userId);
     this.transactions = new SupabaseTransactionRepo(client, userId);
     this.preferences = new SupabasePreferencesRepo(client, userId);
     this.gamification = new SupabaseGamificationRepo(client, userId);
+  }
+
+  async resetAccountData(): Promise<void> {
+    const { error } = await this.client.rpc('reset_my_account_data');
+    if (error) {
+      throw new Error(error.message);
+    }
   }
 }
