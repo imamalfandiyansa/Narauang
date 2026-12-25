@@ -51,10 +51,10 @@ export function CategoryDonutWidget({
       <CardHeader className="mb-0">
         <CardTitle>Pengeluaran Kategori Induk</CardTitle>
         <Link
-          to="/analytics"
+          to="/profile?tab=analytics"
           className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline shrink-0"
         >
-          <span>Detail</span>
+          <span>Analitik</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </CardHeader>

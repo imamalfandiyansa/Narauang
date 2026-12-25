@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AnalyticsPage } from '../features/analytics/AnalyticsPage';
 import { useAuth } from '../features/auth/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CalendarPage } from '../features/calendar/CalendarPage';
@@ -75,7 +74,10 @@ export function AppRouter() {
           <Route index element={<HomePage />} />
           <Route path="/transactions" element={<TransactionsPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route
+            path="/analytics"
+            element={<Navigate to="/profile?tab=analytics" replace />}
+          />
           <Route path="/wallets" element={<WalletsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/profile" element={<ProfilePage />} />

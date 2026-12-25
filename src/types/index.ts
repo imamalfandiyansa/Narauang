@@ -45,6 +45,7 @@ export type BadgeCode =
 
 export type HomeWidgetId =
   | 'balance_summary'
+  | 'wallet_cards'
   | 'cashflow_calendar'
   | 'income_expense_chart'
   | 'category_donut'
@@ -59,11 +60,12 @@ export interface HomeWidgetConfig {
 
 export const DEFAULT_HOME_WIDGETS: HomeWidgetConfig[] = [
   { id: 'balance_summary', visible: true, order: 0 },
-  { id: 'cashflow_calendar', visible: true, order: 1 },
-  { id: 'income_expense_chart', visible: true, order: 2 },
-  { id: 'category_donut', visible: true, order: 3 },
-  { id: 'gamification_streak', visible: true, order: 4 },
-  { id: 'recent_transactions', visible: true, order: 5 },
+  { id: 'wallet_cards', visible: true, order: 1 },
+  { id: 'cashflow_calendar', visible: true, order: 2 },
+  { id: 'gamification_streak', visible: true, order: 3 },
+  { id: 'income_expense_chart', visible: true, order: 4 },
+  { id: 'category_donut', visible: true, order: 5 },
+  { id: 'recent_transactions', visible: true, order: 6 },
 ];
 
 // ============================================================================

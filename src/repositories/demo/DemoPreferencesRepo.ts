@@ -1,3 +1,4 @@
+import { normalizeHomeWidgets } from '../../lib/homeWidgets';
 import type {
   IPreferencesRepository,
   UpdatePreferencesDTO,
@@ -10,7 +11,7 @@ export class DemoPreferencesRepo implements IPreferencesRepository {
     const db = loadDemoDatabase();
     return {
       ...db.preferences,
-      home_widgets: db.preferences.home_widgets.map((w) => ({ ...w })),
+      home_widgets: normalizeHomeWidgets(db.preferences.home_widgets),
     };
   }
 
@@ -36,8 +37,8 @@ export class DemoPreferencesRepo implements IPreferencesRepository {
       has_customized_home:
         dto.has_customized_home ?? existing.has_customized_home,
       home_widgets: dto.home_widgets
-        ? dto.home_widgets.map((w) => ({ ...w }))
-        : existing.home_widgets.map((w) => ({ ...w })),
+        ? normalizeHomeWidgets(dto.home_widgets)
+        : normalizeHomeWidgets(existing.home_widgets),
       updated_at: new Date().toISOString(),
     };
 

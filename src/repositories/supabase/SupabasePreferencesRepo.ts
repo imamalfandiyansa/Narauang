@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_USD_TO_IDR_RATE } from '../../lib/currency';
+import { normalizeHomeWidgets } from '../../lib/homeWidgets';
 import {
   DEFAULT_HOME_WIDGETS,
   type HomeWidgetConfig,
@@ -20,18 +21,13 @@ interface UserPreferencesRow {
 }
 
 function mapPreferencesRow(row: UserPreferencesRow): UserPreferences {
-  const widgets =
-    Array.isArray(row.home_widgets) && row.home_widgets.length > 0
-      ? row.home_widgets.map((w) => ({ ...w }))
-      : DEFAULT_HOME_WIDGETS.map((w) => ({ ...w }));
-
   return {
     user_id: row.user_id,
     theme: row.theme,
     usd_to_idr_rate: Number(row.usd_to_idr_rate) || DEFAULT_USD_TO_IDR_RATE,
     show_combined_balance: Boolean(row.show_combined_balance),
     has_customized_home: Boolean(row.has_customized_home),
-    home_widgets: widgets,
+    home_widgets: normalizeHomeWidgets(row.home_widgets),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -103,7 +99,7 @@ export class SupabasePreferencesRepo implements IPreferencesRepository {
       patch.has_customized_home = dto.has_customized_home;
     }
     if (dto.home_widgets !== undefined) {
-      patch.home_widgets = dto.home_widgets;
+      patch.home_widgets = normalizeHomeWidgets(dto.home_widgets);
     }
 
     const { data, error } = await this.client

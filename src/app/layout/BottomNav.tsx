@@ -9,7 +9,6 @@ import {
   Menu,
   Monitor,
   Moon,
-  PieChart,
   Plus,
   Settings,
   Sun,
@@ -29,10 +28,10 @@ export interface BottomNavProps {
 
 const DRAWER_MENU_ITEMS = [
   {
-    to: '/wallets',
-    label: 'Dompet',
-    description: 'Saldo IDR & USD serta transfer',
-    icon: Wallet,
+    to: '/calendar',
+    label: 'Kalender',
+    description: 'Arus kas 1 bulan penuh',
+    icon: CalendarDays,
   },
   {
     to: '/categories',
@@ -41,15 +40,9 @@ const DRAWER_MENU_ITEMS = [
     icon: Tags,
   },
   {
-    to: '/calendar',
-    label: 'Kalender',
-    description: 'Arus kas 1 bulan penuh',
-    icon: CalendarDays,
-  },
-  {
     to: '/profile',
     label: 'Profil',
-    description: 'Nickname, streak, XP, level & galeri badge',
+    description: 'Nickname, analitik, streak, XP & badge',
     icon: User,
   },
   {
@@ -139,7 +132,7 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
         </div>
 
         <NavLink
-          to="/analytics"
+          to="/wallets"
           className={({ isActive }) =>
             [
               'flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[11px] font-semibold transition-colors',
@@ -147,8 +140,8 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
             ].join(' ')
           }
         >
-          <PieChart className="h-5 w-5" aria-hidden="true" />
-          <span>Analitik</span>
+          <Wallet className="h-5 w-5" aria-hidden="true" />
+          <span>Dompet</span>
         </NavLink>
 
         <button

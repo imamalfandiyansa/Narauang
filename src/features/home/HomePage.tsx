@@ -5,6 +5,7 @@ import { Button, Card } from '../../components/ui';
 import { DEFAULT_USD_TO_IDR_RATE } from '../../lib/currency';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
 import { formatDisplayDate, getTodayDateString } from '../../lib/date';
+import { normalizeHomeWidgets } from '../../lib/homeWidgets';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
   evaluateAndSyncGamification,
@@ -21,24 +22,23 @@ import type {
   Wallet,
 } from '../../types';
 import { useAuth } from '../auth/AuthContext';
-import {
-  CustomizeHomeModal,
-  normalizeHomeWidgets,
-} from './CustomizeHomeModal';
+import { CustomizeHomeModal } from './CustomizeHomeModal';
 import { BalanceSummaryWidget } from './widgets/BalanceSummaryWidget';
 import { CashflowCalendarWidget } from './widgets/CashflowCalendarWidget';
 import { CategoryDonutWidget } from './widgets/CategoryDonutWidget';
 import { GamificationStreakWidget } from './widgets/GamificationStreakWidget';
 import { IncomeExpenseWidget } from './widgets/IncomeExpenseWidget';
 import { RecentTransactionsWidget } from './widgets/RecentTransactionsWidget';
+import { WalletCardsWidget } from './widgets/WalletCardsWidget';
 
 const WIDGET_COL_SPANS: Record<HomeWidgetId, string> = {
-  balance_summary: 'md:col-span-7',
-  gamification_streak: 'md:col-span-5',
+  balance_summary: 'md:col-span-6',
+  wallet_cards: 'md:col-span-6',
   cashflow_calendar: 'md:col-span-7',
-  recent_transactions: 'md:col-span-5',
+  gamification_streak: 'md:col-span-5',
   income_expense_chart: 'md:col-span-7',
   category_donut: 'md:col-span-5',
+  recent_transactions: 'md:col-span-12',
 };
 
 export function HomePage() {
@@ -199,6 +199,8 @@ export function HomePage() {
             onToggleCombinedBalance={handleToggleCombinedBalance}
           />
         );
+      case 'wallet_cards':
+        return <WalletCardsWidget wallets={wallets} />;
       case 'cashflow_calendar':
         return (
           <CashflowCalendarWidget
@@ -280,8 +282,8 @@ export function HomePage() {
       {/* Bento Grid 12 Kolom (Desktop) / 1 Kolom (Mobile) */}
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
-          <div className="md:col-span-7 h-56 rounded-2xl bg-surface-elevated animate-pulse" />
-          <div className="md:col-span-5 h-56 rounded-2xl bg-surface-elevated animate-pulse" />
+          <div className="md:col-span-6 h-56 rounded-2xl bg-surface-elevated animate-pulse" />
+          <div className="md:col-span-6 h-56 rounded-2xl bg-surface-elevated animate-pulse" />
           <div className="md:col-span-7 h-72 rounded-2xl bg-surface-elevated animate-pulse" />
           <div className="md:col-span-5 h-72 rounded-2xl bg-surface-elevated animate-pulse" />
         </div>
@@ -309,7 +311,7 @@ export function HomePage() {
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-stretch">
           {visibleWidgets.map((widget) => {
             const colSpanClass =
               visibleWidgets.length === 1

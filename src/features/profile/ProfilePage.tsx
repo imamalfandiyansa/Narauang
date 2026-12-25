@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Award, Flame, Save, ShieldCheck, Trophy } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Award,
+  Flame,
+  PieChart,
+  Save,
+  ShieldCheck,
+  Trophy,
+} from 'lucide-react';
 import { useToast } from '../../app/ToastProvider';
 import { Badge, Button, Card, Input } from '../../components/ui';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
@@ -10,14 +18,21 @@ import {
   markNoSpendDay,
   type GamificationOverview,
 } from '../../services/gamificationService';
+import { AnalyticsSection } from '../analytics/AnalyticsSection';
 import { useAuth } from '../auth/AuthContext';
 import { BadgeGrid } from '../gamification/BadgeGrid';
 import { StreakCard } from '../gamification/StreakCard';
+
+type ProfileTab = 'overview' | 'analytics';
 
 export function ProfilePage() {
   const repository = useRepository();
   const { user, mode, updateDisplayName } = useAuth();
   const { showToast, showBadgeToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeTab: ProfileTab =
+    searchParams.get('tab') === 'analytics' ? 'analytics' : 'overview';
 
   // State Identitas & Nickname
   const [nicknameInput, setNicknameInput] = useState(user?.displayName ?? '');
@@ -67,6 +82,14 @@ export function ProfilePage() {
     });
   }, [loadGamification]);
 
+  const handleSelectTab = (nextTab: ProfileTab) => {
+    if (nextTab === 'analytics') {
+      setSearchParams({ tab: 'analytics' }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
   const handleSaveNickname = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNicknameError(null);
@@ -82,7 +105,7 @@ export function ProfilePage() {
       await updateDisplayName(trimmed);
       showToast({
         title: 'Nickname diperbarui',
-        description: `Halo, ${trimmed}! Sapaan di Home dan Sidebar langsung diperbarui.`,
+        description: `Halo, ${trimmed}! Sapaan di Home langsung diperbarui.`,
         variant: 'success',
       });
     } catch (err) {
@@ -182,11 +205,11 @@ export function ProfilePage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
-            Profil &amp; Pencapaian
+            Profil
           </h1>
           <p className="text-xs sm:text-sm text-secondary mt-0.5">
-            Atur nickname tampilanmu dan pantau streak harian, XP, level, serta
-            koleksi badge.
+            Atur nickname, pantau streak &amp; pencapaian, serta tinjau analitik
+            arus kasmu di satu tempat.
           </p>
         </div>
 
@@ -262,8 +285,49 @@ export function ProfilePage() {
         </div>
       </Card>
 
-      {/* Bagian Pencapaian & Gamifikasi */}
-      {isLoading || !overview ? (
+      {/* 2 Tab Utama: Profil & Pencapaian vs Analitik */}
+      <div
+        role="tablist"
+        aria-label="Bagian halaman profil"
+        className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-surface-elevated border border-border-subtle"
+      >
+        <button
+          role="tab"
+          type="button"
+          aria-selected={activeTab === 'overview'}
+          onClick={() => handleSelectTab('overview')}
+          className={[
+            'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-2 cursor-pointer',
+            activeTab === 'overview'
+              ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
+              : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+          ].join(' ')}
+        >
+          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Profil &amp; Pencapaian</span>
+        </button>
+
+        <button
+          role="tab"
+          type="button"
+          aria-selected={activeTab === 'analytics'}
+          onClick={() => handleSelectTab('analytics')}
+          className={[
+            'px-4 py-1.5 rounded-full text-xs sm:text-sm transition-all inline-flex items-center gap-2 cursor-pointer',
+            activeTab === 'analytics'
+              ? 'bg-surface text-primary border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] font-semibold'
+              : 'text-secondary hover:text-primary font-medium border-[1.5px] border-transparent',
+          ].join(' ')}
+        >
+          <PieChart className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Analitik</span>
+        </button>
+      </div>
+
+      {/* Konten Tab Terpilih */}
+      {activeTab === 'analytics' ? (
+        <AnalyticsSection />
+      ) : isLoading || !overview ? (
         <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-5 h-60 rounded-2xl bg-surface-elevated animate-pulse" />

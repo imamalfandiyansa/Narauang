@@ -19,6 +19,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, RotateCcw } from 'lucide-react';
 import { Button, Modal, Switch } from '../../components/ui';
+import { normalizeHomeWidgets } from '../../lib/homeWidgets';
 import {
   DEFAULT_HOME_WIDGETS,
   type HomeWidgetConfig,
@@ -37,9 +38,14 @@ const WIDGET_METADATA: Record<
   { title: string; description: string }
 > = {
   balance_summary: {
-    title: 'Ringkasan Saldo & Dompet',
+    title: 'Ringkasan Total Saldo',
     description:
-      'Total saldo IDR & USD, estimasi gabungan, dan carousel kartu dompet.',
+      'Total saldo IDR & USD, toggle estimasi gabungan, dan kurs acuan.',
+  },
+  wallet_cards: {
+    title: 'Kartu Dompet',
+    description:
+      'Carousel kartu dompet penuh warna dengan saldo masing-masing akun.',
   },
   cashflow_calendar: {
     title: 'Kalender Arus Kas',
@@ -63,30 +69,6 @@ const WIDGET_METADATA: Record<
     description: 'Daftar 5 transaksi terakhir secara ringkas.',
   },
 };
-
-export function normalizeHomeWidgets(
-  rawWidgets?: HomeWidgetConfig[],
-): HomeWidgetConfig[] {
-  const existingMap = new Map<HomeWidgetId, HomeWidgetConfig>();
-  for (const item of rawWidgets ?? []) {
-    existingMap.set(item.id, item);
-  }
-
-  const merged: HomeWidgetConfig[] = DEFAULT_HOME_WIDGETS.map((def) => {
-    const saved = existingMap.get(def.id);
-    return saved
-      ? {
-          id: def.id,
-          visible: Boolean(saved.visible),
-          order: Number(saved.order),
-        }
-      : { ...def };
-  });
-
-  return merged
-    .sort((a, b) => a.order - b.order)
-    .map((item, index) => ({ ...item, order: index }));
-}
 
 function SortableWidgetRow({
   widget,

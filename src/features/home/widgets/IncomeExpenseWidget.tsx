@@ -45,7 +45,7 @@ export function IncomeExpenseWidget({
       <CardHeader className="mb-0">
         <CardTitle>Pemasukan vs Pengeluaran</CardTitle>
         <Link
-          to="/analytics"
+          to="/profile?tab=analytics"
           className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline shrink-0"
         >
           <span>Analitik</span>
