@@ -12,28 +12,57 @@ import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { AuthContextValue, AuthMode, AuthUser } from '../../types';
 
 const DEMO_AUTH_STORAGE_KEY = 'narauang_auth_mode_v1';
-
-const DEMO_USER: AuthUser = {
-  id: 'demo-user-local',
-  email: 'demo@narauang.app',
-  displayName: 'Pengguna Demo',
-  avatarUrl: null,
-  mode: 'demo',
-};
+const DEMO_NICKNAME_STORAGE_KEY = 'narauang_demo_nickname_v1';
+const DEFAULT_DEMO_NICKNAME = 'Pengguna Demo';
 
 export interface ExtendedAuthContextValue extends AuthContextValue {
   authError: string | null;
   clearAuthError: () => void;
   isSupabaseConfigured: boolean;
+  updateDisplayName: (nextNickname: string) => Promise<void>;
 }
 
 const AuthContext = createContext<ExtendedAuthContextValue | undefined>(
   undefined,
 );
 
+function readDemoNickname(): string {
+  if (typeof window === 'undefined') return DEFAULT_DEMO_NICKNAME;
+  try {
+    const saved = window.localStorage.getItem(DEMO_NICKNAME_STORAGE_KEY);
+    if (saved && saved.trim()) {
+      return saved.trim();
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return DEFAULT_DEMO_NICKNAME;
+}
+
+function writeDemoNickname(nickname: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DEMO_NICKNAME_STORAGE_KEY, nickname);
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+function buildDemoUser(): AuthUser {
+  return {
+    id: 'demo-user-local',
+    email: 'demo@narauang.app',
+    displayName: readDemoNickname(),
+    avatarUrl: null,
+    mode: 'demo',
+  };
+}
+
 function mapSupabaseUser(sbUser: SupabaseUser): AuthUser {
   const metadata = sbUser.user_metadata ?? {};
   const displayName =
+    (typeof metadata.display_name === 'string' &&
+      metadata.display_name.trim()) ||
     (typeof metadata.full_name === 'string' && metadata.full_name.trim()) ||
     (typeof metadata.name === 'string' && metadata.name.trim()) ||
     sbUser.email?.split('@')[0] ||
@@ -88,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!supabase) {
         if (readDemoFlag()) {
           if (isMounted) {
-            setUser(DEMO_USER);
+            setUser(buildDemoUser());
             setMode('demo');
           }
         }
@@ -115,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(mapSupabaseUser(session.user));
           setMode('supabase');
         } else if (readDemoFlag()) {
-          setUser(DEMO_USER);
+          setUser(buildDemoUser());
           setMode('demo');
         } else {
           setUser(null);
@@ -124,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         if (!isMounted) return;
         if (readDemoFlag()) {
-          setUser(DEMO_USER);
+          setUser(buildDemoUser());
           setMode('demo');
         }
       } finally {
@@ -191,7 +220,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const enterDemoMode = useCallback(() => {
     setAuthError(null);
     writeDemoFlag(true);
-    setUser(DEMO_USER);
+    setUser(buildDemoUser());
     setMode('demo');
     setIsLoading(false);
   }, []);
@@ -211,6 +240,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMode(null);
   }, [mode]);
 
+  const updateDisplayName = useCallback(
+    async (nextNickname: string) => {
+      const trimmed = nextNickname.trim();
+      if (!trimmed) {
+        throw new Error('Nickname tidak boleh kosong.');
+      }
+      if (trimmed.length > 40) {
+        throw new Error('Nickname maksimal 40 karakter.');
+      }
+
+      if (mode === 'demo') {
+        writeDemoNickname(trimmed);
+        setUser((prev) => (prev ? { ...prev, displayName: trimmed } : prev));
+        return;
+      }
+
+      if (mode === 'supabase' && supabase) {
+        const { data, error } = await supabase.auth.updateUser({
+          data: { display_name: trimmed },
+        });
+        if (error) {
+          throw new Error(error.message);
+        }
+        if (data.user) {
+          setUser(mapSupabaseUser(data.user));
+        } else {
+          setUser((prev) => (prev ? { ...prev, displayName: trimmed } : prev));
+        }
+        return;
+      }
+
+      throw new Error('Sesi autentikasi tidak ditemukan.');
+    },
+    [mode],
+  );
+
   const clearAuthError = useCallback(() => {
     setAuthError(null);
   }, []);
@@ -227,6 +292,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authError,
       clearAuthError,
       isSupabaseConfigured,
+      updateDisplayName,
     }),
     [
       user,
@@ -237,6 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       authError,
       clearAuthError,
+      updateDisplayName,
     ],
   );
 

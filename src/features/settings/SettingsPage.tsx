@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   ArrowRightLeft,
+  Globe,
   LogOut,
   Monitor,
   Moon,
@@ -19,7 +20,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  Input,
+  CurrencyInput,
   Modal,
 } from '../../components/ui';
 import {
@@ -28,6 +29,11 @@ import {
   formatIDR,
 } from '../../lib/currency';
 import { emitDataChanged } from '../../lib/dataEvents';
+import {
+  fetchLiveUsdToIdrRate,
+  getExchangeRateSourceLabel,
+  type LiveExchangeRateResult,
+} from '../../lib/exchangeRate';
 import { useRepository } from '../../repositories/RepositoryContext';
 import type { ThemeMode, UserPreferences } from '../../types';
 import { useAuth } from '../auth/AuthContext';
@@ -67,10 +73,15 @@ export function SettingsPage() {
   const { showToast } = useToast();
 
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
-  const [rateInput, setRateInput] = useState(String(DEFAULT_USD_TO_IDR_RATE));
+  const [rateValue, setRateValue] = useState<number | null>(
+    DEFAULT_USD_TO_IDR_RATE,
+  );
+  const [liveRateMeta, setLiveRateMeta] =
+    useState<LiveExchangeRateResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSavingTheme, setIsSavingTheme] = useState(false);
   const [isSavingRate, setIsSavingRate] = useState(false);
+  const [isFetchingLiveRate, setIsFetchingLiveRate] = useState(false);
   const [rateError, setRateError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -83,7 +94,7 @@ export function SettingsPage() {
     try {
       const prefs = await repository.preferences.get();
       setPreferences(prefs);
-      setRateInput(String(prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE));
+      setRateValue(prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE);
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : 'Gagal memuat pengaturan akun.',
@@ -131,8 +142,7 @@ export function SettingsPage() {
     event.preventDefault();
     setRateError(null);
 
-    const parsed = Number(rateInput);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
+    if (rateValue === null || !Number.isFinite(rateValue) || rateValue <= 0) {
       setRateError('Masukkan angka kurs USD → IDR yang lebih besar dari 0.');
       return;
     }
@@ -140,10 +150,10 @@ export function SettingsPage() {
     setIsSavingRate(true);
     try {
       const updated = await repository.preferences.update({
-        usd_to_idr_rate: parsed,
+        usd_to_idr_rate: rateValue,
       });
       setPreferences(updated);
-      setRateInput(String(updated.usd_to_idr_rate));
+      setRateValue(updated.usd_to_idr_rate);
       emitDataChanged('preferences');
       showToast({
         title: 'Kurs USD → IDR diperbarui',
@@ -164,6 +174,52 @@ export function SettingsPage() {
     }
   };
 
+  const handleFetchAndApplyLiveRate = async () => {
+    setRateError(null);
+    setIsFetchingLiveRate(true);
+    try {
+      const fallback =
+        preferences?.usd_to_idr_rate || rateValue || DEFAULT_USD_TO_IDR_RATE;
+      const result = await fetchLiveUsdToIdrRate({
+        fallbackRate: fallback,
+        forceRefresh: true,
+      });
+      setLiveRateMeta(result);
+
+      if (result.source === 'fallback') {
+        showToast({
+          title: 'Gagal mengambil kurs live',
+          description:
+            'Koneksi ke server kurs sedang tidak tersedia. Kurs tersimpan tetap digunakan.',
+          variant: 'error',
+        });
+        return;
+      }
+
+      const updated = await repository.preferences.update({
+        usd_to_idr_rate: result.rate,
+      });
+      setPreferences(updated);
+      setRateValue(updated.usd_to_idr_rate);
+      emitDataChanged('preferences');
+
+      showToast({
+        title: 'Kurs live berhasil diperbarui',
+        description: `${formatExchangeRate(updated.usd_to_idr_rate)} (${getExchangeRateSourceLabel(result.source)}).`,
+        variant: 'success',
+      });
+    } catch (err) {
+      showToast({
+        title: 'Gagal mengambil kurs live',
+        description:
+          err instanceof Error ? err.message : 'Periksa koneksi internet Anda.',
+        variant: 'error',
+      });
+    } finally {
+      setIsFetchingLiveRate(false);
+    }
+  };
+
   const handleConfirmResetDemo = async () => {
     if (!repository.resetDemoData) return;
     setIsResettingDemo(true);
@@ -171,7 +227,7 @@ export function SettingsPage() {
       await repository.resetDemoData();
       const freshPrefs = await repository.preferences.get();
       setPreferences(freshPrefs);
-      setRateInput(String(freshPrefs.usd_to_idr_rate));
+      setRateValue(freshPrefs.usd_to_idr_rate);
       setTheme(freshPrefs.theme);
       setIsResetModalOpen(false);
       emitDataChanged('all');
@@ -193,19 +249,19 @@ export function SettingsPage() {
     }
   };
 
-  const parsedPreviewRate = Number(rateInput);
   const validPreviewRate =
-    Number.isFinite(parsedPreviewRate) && parsedPreviewRate > 0
-      ? parsedPreviewRate
+    rateValue !== null && Number.isFinite(rateValue) && rateValue > 0
+      ? rateValue
       : preferences?.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE;
 
   const isRateChanged =
     preferences !== null &&
-    Number.isFinite(parsedPreviewRate) &&
-    parsedPreviewRate !== preferences.usd_to_idr_rate;
+    rateValue !== null &&
+    rateValue !== preferences.usd_to_idr_rate;
 
   const initials = (user?.displayName ?? 'N')
     .split(' ')
+    .filter(Boolean)
     .map((part) => part[0])
     .join('')
     .slice(0, 2)
@@ -220,7 +276,7 @@ export function SettingsPage() {
             Pengaturan
           </h1>
           <p className="text-xs sm:text-sm text-secondary mt-0.5">
-            Atur tema tampilan, kurs manual USD → IDR, dan preferensi akunmu.
+            Atur tema tampilan, kurs USD → IDR, dan preferensi akunmu.
           </p>
         </div>
 
@@ -302,14 +358,14 @@ export function SettingsPage() {
             </div>
           </Card>
 
-          {/* 2. Kurs Manual USD -> IDR */}
+          {/* 2. Kurs USD -> IDR (Live + Tetap Bisa Diedit Manual) */}
           <Card variant="default">
             <CardHeader>
               <div className="min-w-0">
-                <CardTitle>Kurs Manual USD → IDR</CardTitle>
+                <CardTitle>Kurs USD → IDR</CardTitle>
                 <CardDescription className="mt-0.5">
-                  Dipakai untuk Estimasi Gabungan di Home, Kalender, dan Analitik
-                  mode Gabungan (IDR).
+                  Ambil kurs live 1-klik atau atur manual untuk Estimasi
+                  Gabungan Home, Kalender, dan Analitik.
                 </CardDescription>
               </div>
               <Badge variant="transfer" mono className="shrink-0">
@@ -321,22 +377,32 @@ export function SettingsPage() {
               onSubmit={(e) => void handleSaveRate(e)}
               className="space-y-4"
             >
-              <Input
-                label="Nilai Tukar per 1 USD"
-                type="number"
-                inputMode="decimal"
-                step="100"
-                min="1"
-                numeric
-                leftAddon="Rp"
-                value={rateInput}
-                onChange={(e) => {
-                  setRateInput(e.target.value);
-                  setRateError(null);
-                }}
-                error={rateError ?? undefined}
-                required
-              />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5">
+                <CurrencyInput
+                  label="Nilai Tukar per 1 USD"
+                  currency="IDR"
+                  value={rateValue}
+                  onValueChange={(nextVal) => {
+                    setRateValue(nextVal);
+                    setRateError(null);
+                  }}
+                  error={rateError ?? undefined}
+                  required
+                  containerClassName="flex-1"
+                />
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  className="h-11 shrink-0"
+                  isLoading={isFetchingLiveRate}
+                  leftIcon={<Globe className="h-4 w-4 text-transfer" />}
+                  onClick={() => void handleFetchAndApplyLiveRate()}
+                >
+                  Ambil Kurs Live
+                </Button>
+              </div>
 
               {/* Preset Kurs Cepat */}
               <div className="flex flex-wrap items-center gap-1.5">
@@ -348,12 +414,12 @@ export function SettingsPage() {
                     key={preset}
                     type="button"
                     onClick={() => {
-                      setRateInput(String(preset));
+                      setRateValue(preset);
                       setRateError(null);
                     }}
                     className={[
                       'px-2.5 py-1 rounded-full text-xs font-numeric font-semibold transition-all cursor-pointer',
-                      Number(rateInput) === preset
+                      rateValue === preset
                         ? 'bg-accent-soft text-accent border border-accent'
                         : 'bg-surface-elevated text-secondary border border-border-subtle hover:border-border-strong hover:text-primary',
                     ].join(' ')}
@@ -371,6 +437,11 @@ export function SettingsPage() {
                     aria-hidden="true"
                   />
                   {formatExchangeRate(validPreviewRate)}
+                  {liveRateMeta && liveRateMeta.source !== 'fallback' && (
+                    <span className="text-[11px] font-normal text-muted">
+                      · {getExchangeRateSourceLabel(liveRateMeta.source)}
+                    </span>
+                  )}
                 </span>
                 <span className="font-mono font-numeric text-muted">
                   $100 = {formatIDR(validPreviewRate * 100)}

@@ -30,10 +30,10 @@ export function GamificationStreakWidget({
       errorMessage={errorMessage}
       headerExtra={
         <Link
-          to="/achievements"
+          to="/profile"
           className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline"
         >
-          <span>Pencapaian</span>
+          <span>Profil &amp; Badge</span>
           <ArrowRight className="h-3 w-3" aria-hidden="true" />
         </Link>
       }

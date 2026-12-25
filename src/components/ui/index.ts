@@ -20,6 +20,12 @@ export {
   type CategoryIconProps,
   type CategoryIconSize,
 } from './CategoryIcon';
+export {
+  CurrencyInput,
+  formatCurrencyInputNumber,
+  sanitizeAndFormatCurrencyText,
+  type CurrencyInputProps,
+} from './CurrencyInput';
 export { Drawer, type DrawerProps } from './Drawer';
 export { Input, type InputProps } from './Input';
 export { Modal, type ModalProps, type ModalSize } from './Modal';

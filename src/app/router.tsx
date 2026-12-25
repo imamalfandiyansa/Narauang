@@ -5,8 +5,8 @@ import { useAuth } from '../features/auth/AuthContext';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CalendarPage } from '../features/calendar/CalendarPage';
 import { CategoriesPage } from '../features/categories/CategoriesPage';
-import { GamificationPage } from '../features/gamification/GamificationPage';
 import { HomePage } from '../features/home/HomePage';
+import { ProfilePage } from '../features/profile/ProfilePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TransactionsPage } from '../features/transactions/TransactionsPage';
 import { WalletsPage } from '../features/wallets/WalletsPage';
@@ -78,7 +78,11 @@ export function AppRouter() {
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/wallets" element={<WalletsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/achievements" element={<GamificationPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route
+            path="/achievements"
+            element={<Navigate to="/profile" replace />}
+          />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
 

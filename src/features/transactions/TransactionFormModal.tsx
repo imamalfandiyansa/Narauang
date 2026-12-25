@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   CategoryIcon,
+  CurrencyInput,
   Input,
   Modal,
   Select,
@@ -15,11 +16,15 @@ import {
   formatCurrency,
   formatExchangeRate,
   formatIDR,
-  getCurrencyPrefix,
   roundMoney,
 } from '../../lib/currency';
 import { emitDataChanged } from '../../lib/dataEvents';
 import { getTodayDateString } from '../../lib/date';
+import {
+  fetchLiveUsdToIdrRate,
+  getExchangeRateSourceLabel,
+  type LiveExchangeRateResult,
+} from '../../lib/exchangeRate';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
   createTransactionWithGamification,
@@ -64,17 +69,22 @@ export function TransactionFormModal({
 
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [usdToIdrRate, setUsdToIdrRate] = useState<number>(
+  const [savedPrefRate, setSavedPrefRate] = useState<number>(
     DEFAULT_USD_TO_IDR_RATE,
   );
+  const [liveRateInfo, setLiveRateInfo] =
+    useState<LiveExchangeRateResult | null>(null);
+  const [isLoadingLiveRate, setIsLoadingLiveRate] = useState(false);
   const [isLoadingMeta, setIsLoadingMeta] = useState(false);
 
   const [type, setType] = useState<TransactionType>(defaultType);
   const [walletId, setWalletId] = useState('');
   const [destinationWalletId, setDestinationWalletId] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [amountInput, setAmountInput] = useState('');
-  const [destinationAmountInput, setDestinationAmountInput] = useState('');
+  const [amount, setAmount] = useState<number | null>(null);
+  const [destinationAmount, setDestinationAmount] = useState<number | null>(
+    null,
+  );
   const [hasManualDestAmount, setHasManualDestAmount] = useState(false);
   const [transactionDate, setTransactionDate] = useState(getTodayDateString());
   const [note, setNote] = useState('');
@@ -88,6 +98,7 @@ export function TransactionFormModal({
     let isMounted = true;
     setIsLoadingMeta(true);
     setErrorMessage(null);
+    setLiveRateInfo(null);
 
     async function loadFormContext() {
       try {
@@ -99,7 +110,6 @@ export function TransactionFormModal({
 
         if (!isMounted) return;
 
-        // Tampilkan dompet aktif, plus dompet terarsip hanya jika sedang dipakai oleh transaksi yang diedit
         const selectableWallets = allWallets.filter(
           (w) =>
             !w.is_archived ||
@@ -107,21 +117,18 @@ export function TransactionFormModal({
             w.id === transaction?.destination_wallet_id,
         );
 
+        const prefRate = prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE;
         setWallets(selectableWallets);
         setCategories(allCategories);
-        setUsdToIdrRate(prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE);
+        setSavedPrefRate(prefRate);
 
         if (transaction) {
           setType(transaction.type);
           setWalletId(transaction.wallet_id);
           setDestinationWalletId(transaction.destination_wallet_id ?? '');
           setCategoryId(transaction.category_id ?? '');
-          setAmountInput(String(transaction.amount));
-          setDestinationAmountInput(
-            transaction.destination_amount !== null
-              ? String(transaction.destination_amount)
-              : '',
-          );
+          setAmount(transaction.amount);
+          setDestinationAmount(transaction.destination_amount);
           setHasManualDestAmount(true);
           setTransactionDate(transaction.transaction_date);
           setNote(transaction.note ?? '');
@@ -137,12 +144,26 @@ export function TransactionFormModal({
           setWalletId(initialSource);
           setDestinationWalletId(initialDest);
           setCategoryId('');
-          setAmountInput('');
-          setDestinationAmountInput('');
+          setAmount(null);
+          setDestinationAmount(null);
           setHasManualDestAmount(false);
           setTransactionDate(defaultDate ?? getTodayDateString());
           setNote('');
         }
+
+        // Ambil kurs live USD -> IDR di latar belakang (dengan cache 3 jam & fallback aman)
+        setIsLoadingLiveRate(true);
+        fetchLiveUsdToIdrRate({ fallbackRate: prefRate })
+          .then((result) => {
+            if (isMounted) {
+              setLiveRateInfo(result);
+            }
+          })
+          .finally(() => {
+            if (isMounted) {
+              setIsLoadingLiveRate(false);
+            }
+          });
       } catch (err) {
         if (!isMounted) return;
         setErrorMessage(
@@ -162,7 +183,14 @@ export function TransactionFormModal({
     return () => {
       isMounted = false;
     };
-  }, [isOpen, transaction, defaultType, defaultDate, defaultWalletId, repository]);
+  }, [
+    isOpen,
+    transaction,
+    defaultType,
+    defaultDate,
+    defaultWalletId,
+    repository,
+  ]);
 
   const sourceWallet = useMemo(
     () => wallets.find((w) => w.id === walletId) ?? null,
@@ -181,32 +209,35 @@ export function TransactionFormModal({
       sourceWallet.currency !== destinationWallet.currency,
   );
 
+  const activeTransferRate = liveRateInfo?.rate ?? savedPrefRate;
+
   // Hitung estimasi otomatis nominal tujuan saat transfer lintas mata uang
   useEffect(() => {
     if (!isCrossCurrencyTransfer || !sourceWallet || !destinationWallet) return;
     if (hasManualDestAmount) return;
 
-    const parsedAmount = Number(amountInput);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      setDestinationAmountInput('');
+    if (amount === null || !Number.isFinite(amount) || amount <= 0) {
+      setDestinationAmount(null);
       return;
     }
 
     const estimated = roundMoney(
       convertCurrency(
-        parsedAmount,
+        amount,
         sourceWallet.currency,
         destinationWallet.currency,
-        usdToIdrRate,
+        activeTransferRate,
       ),
     );
-    setDestinationAmountInput(String(estimated));
+    setDestinationAmount(
+      destinationWallet.currency === 'IDR' ? Math.round(estimated) : estimated,
+    );
   }, [
-    amountInput,
+    amount,
     isCrossCurrencyTransfer,
     sourceWallet,
     destinationWallet,
-    usdToIdrRate,
+    activeTransferRate,
     hasManualDestAmount,
   ]);
 
@@ -238,22 +269,27 @@ export function TransactionFormModal({
     if (!isCrossCurrencyTransfer || !sourceWallet || !destinationWallet) {
       return null;
     }
-    const amt = Number(amountInput);
-    const destAmt = Number(destinationAmountInput);
-    if (!Number.isFinite(amt) || amt <= 0 || !Number.isFinite(destAmt) || destAmt <= 0) {
+    if (
+      amount === null ||
+      destinationAmount === null ||
+      amount <= 0 ||
+      destinationAmount <= 0
+    ) {
       return null;
     }
 
     const idrPerUsd =
-      sourceWallet.currency === 'IDR' ? amt / destAmt : destAmt / amt;
+      sourceWallet.currency === 'IDR'
+        ? amount / destinationAmount
+        : destinationAmount / amount;
     if (!Number.isFinite(idrPerUsd) || idrPerUsd <= 0) return null;
-    return `Kurs efektif: 1 USD ≈ ${formatIDR(roundMoney(idrPerUsd))}`;
+    return `Kurs efektif transaksi: 1 USD ≈ ${formatIDR(Math.round(idrPerUsd))}`;
   }, [
     isCrossCurrencyTransfer,
     sourceWallet,
     destinationWallet,
-    amountInput,
-    destinationAmountInput,
+    amount,
+    destinationAmount,
   ]);
 
   const handleTypeChange = (nextType: TransactionType) => {
@@ -299,27 +335,27 @@ export function TransactionFormModal({
 
   const handleApplyEstimatedRate = () => {
     if (!sourceWallet || !destinationWallet) return;
-    const parsedAmount = Number(amountInput);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) return;
+    if (amount === null || amount <= 0) return;
 
     const estimated = roundMoney(
       convertCurrency(
-        parsedAmount,
+        amount,
         sourceWallet.currency,
         destinationWallet.currency,
-        usdToIdrRate,
+        activeTransferRate,
       ),
     );
     setHasManualDestAmount(false);
-    setDestinationAmountInput(String(estimated));
+    setDestinationAmount(
+      destinationWallet.currency === 'IDR' ? Math.round(estimated) : estimated,
+    );
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
 
-    const parsedAmount = Number(amountInput);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    if (amount === null || !Number.isFinite(amount) || amount <= 0) {
       setErrorMessage('Masukkan nominal transaksi yang lebih besar dari 0.');
       return;
     }
@@ -341,11 +377,15 @@ export function TransactionFormModal({
         return;
       }
 
-      const parsedDestAmount = isCrossCurrencyTransfer
-        ? Number(destinationAmountInput)
-        : parsedAmount;
+      const resolvedDestAmount = isCrossCurrencyTransfer
+        ? destinationAmount
+        : amount;
 
-      if (!Number.isFinite(parsedDestAmount) || parsedDestAmount <= 0) {
+      if (
+        resolvedDestAmount === null ||
+        !Number.isFinite(resolvedDestAmount) ||
+        resolvedDestAmount <= 0
+      ) {
         setErrorMessage(
           'Masukkan nominal masuk ke dompet tujuan yang lebih besar dari 0.',
         );
@@ -356,8 +396,8 @@ export function TransactionFormModal({
         type: 'transfer',
         wallet_id: walletId,
         destination_wallet_id: destinationWalletId,
-        amount: parsedAmount,
-        destination_amount: parsedDestAmount,
+        amount,
+        destination_amount: resolvedDestAmount,
         transaction_date: transactionDate,
         note: note.trim() ? note.trim() : null,
       };
@@ -366,7 +406,7 @@ export function TransactionFormModal({
         type,
         wallet_id: walletId,
         category_id: categoryId || null,
-        amount: parsedAmount,
+        amount,
         transaction_date: transactionDate,
         note: note.trim() ? note.trim() : null,
       };
@@ -563,11 +603,15 @@ export function TransactionFormModal({
                             {destinationWallet.currency}
                           </Badge>
                           <span className="text-xs font-medium text-primary">
-                            Transfer Lintas Mata Uang
+                            {liveRateInfo && liveRateInfo.source !== 'fallback'
+                              ? `Kurs Live (${getExchangeRateSourceLabel(liveRateInfo.source)})`
+                              : isLoadingLiveRate
+                                ? 'Memuat kurs live...'
+                                : 'Kurs Tersimpan'}
                           </span>
                         </div>
-                        <span className="text-[11px] font-mono text-secondary">
-                          Acuan: {formatExchangeRate(usdToIdrRate)}
+                        <span className="text-[11px] font-mono font-numeric text-secondary">
+                          {formatExchangeRate(activeTransferRate)}
                         </span>
                       </div>
                     )}
@@ -589,21 +633,15 @@ export function TransactionFormModal({
 
               {/* Nominal Utama (+ Nominal Tujuan jika Transfer Lintas Kurs) */}
               <div className="space-y-3">
-                <Input
+                <CurrencyInput
                   label={
                     type === 'transfer'
                       ? `Nominal Keluar (${sourceCurrency})`
                       : `Nominal (${sourceCurrency})`
                   }
-                  type="number"
-                  inputMode="decimal"
-                  step={sourceCurrency === 'USD' ? '0.01' : '1'}
-                  min="0"
-                  numeric
-                  leftAddon={getCurrencyPrefix(sourceCurrency)}
-                  placeholder={sourceCurrency === 'USD' ? '0.00' : '0'}
-                  value={amountInput}
-                  onChange={(e) => setAmountInput(e.target.value)}
+                  currency={sourceCurrency}
+                  value={amount}
+                  onValueChange={setAmount}
                   required
                   autoFocus
                 />
@@ -623,33 +661,40 @@ export function TransactionFormModal({
                           className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:underline cursor-pointer"
                         >
                           <RefreshCw className="h-3 w-3" />
-                          Hitung otomatis
+                          Ikuti kurs{' '}
+                          {liveRateInfo && liveRateInfo.source !== 'fallback'
+                            ? 'live'
+                            : 'otomatis'}
                         </button>
                       </div>
 
-                      <Input
-                        type="number"
-                        inputMode="decimal"
-                        step={destinationWallet.currency === 'USD' ? '0.01' : '1'}
-                        min="0"
-                        numeric
-                        leftAddon={getCurrencyPrefix(destinationWallet.currency)}
-                        placeholder={
-                          destinationWallet.currency === 'USD' ? '0.00' : '0'
-                        }
-                        value={destinationAmountInput}
-                        onChange={(e) => {
+                      <CurrencyInput
+                        aria-label={`Nominal masuk (${destinationWallet.currency})`}
+                        currency={destinationWallet.currency}
+                        value={destinationAmount}
+                        onValueChange={(nextVal) => {
                           setHasManualDestAmount(true);
-                          setDestinationAmountInput(e.target.value);
+                          setDestinationAmount(nextVal);
                         }}
                         required
                       />
 
-                      {impliedExchangeRateLabel && (
-                        <p className="text-[11px] font-mono font-medium text-secondary font-numeric">
-                          {impliedExchangeRateLabel}
-                        </p>
-                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-secondary">
+                        {impliedExchangeRateLabel ? (
+                          <span className="font-mono font-medium font-numeric">
+                            {impliedExchangeRateLabel}
+                          </span>
+                        ) : (
+                          <span>
+                            Terisi otomatis sesuai kurs, tetap bisa diedit manual.
+                          </span>
+                        )}
+                        {hasManualDestAmount && (
+                          <span className="text-muted font-medium">
+                            (Diedit manual)
+                          </span>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -658,7 +703,8 @@ export function TransactionFormModal({
                   sourceWallet &&
                   destinationWallet && (
                     <p className="text-xs text-muted">
-                      Mata uang sama ({sourceWallet.currency}) — nominal masuk ke{' '}
+                      Mata uang sama ({sourceWallet.currency}) — nominal masuk
+                      ke{' '}
                       <span className="font-semibold text-secondary">
                         {destinationWallet.name}
                       </span>{' '}

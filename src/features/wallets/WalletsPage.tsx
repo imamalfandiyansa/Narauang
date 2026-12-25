@@ -13,23 +13,20 @@ import {
   Badge,
   Button,
   Card,
-  CardDescription,
   CardHeader,
-  CardTitle,
-  CategoryIcon,
   Modal,
   Switch,
 } from '../../components/ui';
-import { formatCurrency, formatIDR, formatUSD } from '../../lib/currency';
+import { formatIDR, formatUSD } from '../../lib/currency';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
 import { useRepository } from '../../repositories/RepositoryContext';
 import { evaluateAndSyncGamification } from '../../services/gamificationService';
 import type { Wallet } from '../../types';
 import {
-  WALLET_TYPE_LABELS,
   WalletFormModal,
   type WalletFormSubmitPayload,
 } from './WalletFormModal';
+import { WalletVisualCard } from './WalletVisualCard';
 
 export function WalletsPage() {
   const repository = useRepository();
@@ -38,7 +35,6 @@ export function WalletsPage() {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const [showArchived, setShowArchived] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -69,7 +65,11 @@ export function WalletsPage() {
 
   useEffect(() => {
     return subscribeDataChanged((domain) => {
-      if (domain === 'transactions' || domain === 'wallets' || domain === 'all') {
+      if (
+        domain === 'transactions' ||
+        domain === 'wallets' ||
+        domain === 'all'
+      ) {
         void loadWallets();
       }
     });
@@ -115,7 +115,6 @@ export function WalletsPage() {
   };
 
   const handleFormSubmit = async (payload: WalletFormSubmitPayload) => {
-    setStatusMessage(null);
     if (payload.mode === 'create') {
       await repository.wallets.create(payload.dto);
       showToast({
@@ -147,7 +146,6 @@ export function WalletsPage() {
   const handleToggleArchive = async (wallet: Wallet, archive: boolean) => {
     setIsActionLoading(true);
     setErrorMessage(null);
-    setStatusMessage(null);
     try {
       await repository.wallets.update(wallet.id, { is_archived: archive });
       setPendingActionWallet(null);
@@ -175,7 +173,6 @@ export function WalletsPage() {
     if (!pendingActionWallet) return;
     setIsActionLoading(true);
     setErrorMessage(null);
-    setStatusMessage(null);
     try {
       const targetName = pendingActionWallet.name;
       await repository.wallets.delete(pendingActionWallet.id);
@@ -268,36 +265,16 @@ export function WalletsPage() {
         </div>
       )}
 
-      {/* Notifikasi Status / Error */}
+      {/* Notifikasi Error */}
       {errorMessage && (
         <div
           role="alert"
           className="rounded-xl bg-expense-soft border border-expense/40 px-4 py-3 text-xs sm:text-sm font-medium text-expense flex items-center justify-between gap-3"
         >
           <span>{errorMessage}</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => void loadWallets()}
-          >
+          <Button variant="ghost" size="sm" onClick={() => void loadWallets()}>
             Muat Ulang
           </Button>
-        </div>
-      )}
-
-      {statusMessage && (
-        <div
-          role="status"
-          className="rounded-xl bg-accent-soft border border-accent/35 px-4 py-2.5 text-xs sm:text-sm font-medium text-primary flex items-center justify-between gap-3"
-        >
-          <span>{statusMessage}</span>
-          <button
-            type="button"
-            onClick={() => setStatusMessage(null)}
-            className="text-xs font-semibold text-accent hover:underline cursor-pointer shrink-0"
-          >
-            Tutup
-          </button>
         </div>
       )}
 
@@ -319,13 +296,13 @@ export function WalletsPage() {
         </div>
       </div>
 
-      {/* Daftar Dompet Aktif */}
+      {/* Daftar Kartu Dompet Aktif Penuh Warna */}
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="h-44 rounded-2xl bg-surface-elevated animate-pulse"
+              className="h-52 rounded-2xl bg-surface-elevated animate-pulse"
             />
           ))}
         </div>
@@ -355,89 +332,48 @@ export function WalletsPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {activeWallets.map((wallet) => (
-            <Card
+            <WalletVisualCard
               key={wallet.id}
-              variant="default"
-              className="flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <CategoryIcon
-                      iconName={wallet.icon}
-                      color={wallet.color}
-                      size="md"
-                    />
-                    <div className="min-w-0">
-                      <CardTitle className="truncate">{wallet.name}</CardTitle>
-                      <CardDescription>
-                        {WALLET_TYPE_LABELS[wallet.type]}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <Badge
-                    variant={wallet.currency === 'USD' ? 'transfer' : 'neutral'}
-                    mono
-                  >
-                    {wallet.currency}
-                  </Badge>
-                </div>
-
-                <div className="mt-4">
-                  <p className="text-xs font-medium text-muted">Saldo Kini</p>
-                  <p
-                    className={[
-                      'text-xl font-bold font-numeric tracking-tight mt-0.5',
-                      wallet.current_balance < 0
-                        ? 'text-expense'
-                        : 'text-primary',
-                    ].join(' ')}
-                  >
-                    {formatCurrency(wallet.current_balance, wallet.currency)}
-                  </p>
-                  <p className="text-xs text-muted font-numeric mt-1">
-                    Saldo awal:{' '}
-                    {formatCurrency(wallet.initial_balance, wallet.currency)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<Pencil className="h-3.5 w-3.5" />}
-                  onClick={() => handleOpenEdit(wallet)}
-                >
-                  Edit
-                </Button>
-
-                <div className="flex items-center gap-1">
+              wallet={wallet}
+              showInitialBalance
+              footer={
+                <div className="flex items-center justify-between gap-2">
                   <Button
-                    variant="ghost"
+                    variant="secondary"
                     size="sm"
-                    leftIcon={<Archive className="h-3.5 w-3.5" />}
-                    disabled={isActionLoading}
-                    onClick={() => void handleToggleArchive(wallet, true)}
-                    title="Arsipkan dompet tanpa menghapus riwayat transaksi"
+                    leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                    onClick={() => handleOpenEdit(wallet)}
                   >
-                    Arsipkan
+                    Edit
                   </Button>
 
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={isActionLoading}
-                    onClick={() => setPendingActionWallet(wallet)}
-                    aria-label={`Hapus dompet ${wallet.name}`}
-                    title="Hapus permanen"
-                    className="text-expense hover:bg-expense-soft hover:text-expense"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Archive className="h-3.5 w-3.5" />}
+                      disabled={isActionLoading}
+                      onClick={() => void handleToggleArchive(wallet, true)}
+                      title="Arsipkan dompet tanpa menghapus riwayat transaksi"
+                    >
+                      Arsipkan
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={isActionLoading}
+                      onClick={() => setPendingActionWallet(wallet)}
+                      aria-label={`Hapus dompet ${wallet.name}`}
+                      title="Hapus permanen"
+                      className="text-expense hover:bg-expense-soft hover:text-expense"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </Card>
+              }
+            />
           ))}
         </div>
       )}
@@ -465,85 +401,44 @@ export function WalletsPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {archivedWallets.map((wallet) => (
-                <Card
+                <WalletVisualCard
                   key={wallet.id}
-                  variant="subtle"
-                  className="flex flex-col justify-between opacity-90"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <CategoryIcon
-                          iconName={wallet.icon}
-                          color={wallet.color}
-                          size="md"
-                        />
-                        <div className="min-w-0">
-                          <CardTitle className="truncate">
-                            {wallet.name}
-                          </CardTitle>
-                          <CardDescription>
-                            {WALLET_TYPE_LABELS[wallet.type]}
-                          </CardDescription>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <Badge variant="neutral" mono>
-                          {wallet.currency}
-                        </Badge>
-                        <Badge variant="streak" className="text-[10px]">
-                          Diarsipkan
-                        </Badge>
-                      </div>
-                    </div>
-
-                    <div className="mt-4">
-                      <p className="text-xs font-medium text-muted">
-                        Saldo Terakhir
-                      </p>
-                      <p className="text-lg font-bold font-numeric text-secondary mt-0.5">
-                        {formatCurrency(
-                          wallet.current_balance,
-                          wallet.currency,
-                        )}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-border-subtle flex items-center justify-between gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      leftIcon={<ArchiveRestore className="h-3.5 w-3.5" />}
-                      disabled={isActionLoading}
-                      onClick={() => void handleToggleArchive(wallet, false)}
-                    >
-                      Pulihkan
-                    </Button>
-
-                    <div className="flex items-center gap-1">
+                  wallet={wallet}
+                  footer={
+                    <div className="flex items-center justify-between gap-2">
                       <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleOpenEdit(wallet)}
-                        aria-label={`Edit dompet ${wallet.name}`}
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<ArchiveRestore className="h-3.5 w-3.5" />}
+                        disabled={isActionLoading}
+                        onClick={() => void handleToggleArchive(wallet, false)}
                       >
-                        <Pencil className="h-4 w-4" />
+                        Pulihkan
                       </Button>
 
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setPendingActionWallet(wallet)}
-                        aria-label={`Hapus permanen dompet ${wallet.name}`}
-                        className="text-expense hover:bg-expense-soft hover:text-expense"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleOpenEdit(wallet)}
+                          aria-label={`Edit dompet ${wallet.name}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setPendingActionWallet(wallet)}
+                          aria-label={`Hapus permanen dompet ${wallet.name}`}
+                          className="text-expense hover:bg-expense-soft hover:text-expense"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                </Card>
+                  }
+                />
               ))}
             </div>
           )}

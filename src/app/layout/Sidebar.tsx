@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
   ArrowLeftRight,
   CalendarDays,
@@ -10,7 +10,7 @@ import {
   Settings,
   Sun,
   Tags,
-  Trophy,
+  User,
   Wallet,
 } from 'lucide-react';
 import { Badge, Button } from '../../components/ui';
@@ -29,7 +29,7 @@ const DESKTOP_NAV_ITEMS = [
   { to: '/analytics', label: 'Analitik', icon: PieChart },
   { to: '/wallets', label: 'Dompet', icon: Wallet },
   { to: '/categories', label: 'Kategori', icon: Tags },
-  { to: '/achievements', label: 'Pencapaian', icon: Trophy },
+  { to: '/profile', label: 'Profil', icon: User },
   { to: '/settings', label: 'Pengaturan', icon: Settings },
 ] as const;
 
@@ -127,32 +127,38 @@ export function Sidebar({ onOpenQuickAdd }: SidebarProps) {
       </nav>
 
       <div className="p-3 border-t border-border-subtle">
-        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-surface-elevated border border-border-subtle">
-          {user?.avatarUrl ? (
-            <img
-              src={user.avatarUrl}
-              alt={user.displayName}
-              className="w-8 h-8 rounded-lg object-cover border border-border-subtle shrink-0"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent border border-accent/30 flex items-center justify-center text-xs font-bold shrink-0">
-              {initials}
-            </div>
-          )}
+        <div className="flex items-center gap-2 p-2 rounded-xl bg-surface-elevated border border-border-subtle">
+          <Link
+            to="/profile"
+            className="flex items-center gap-2.5 min-w-0 flex-1 rounded-lg hover:opacity-85 transition-opacity"
+            title="Buka halaman Profil"
+          >
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.displayName}
+                className="w-8 h-8 rounded-lg object-cover border border-border-subtle shrink-0"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-lg bg-accent-soft text-accent border border-accent/30 flex items-center justify-center text-xs font-bold shrink-0">
+                {initials}
+              </div>
+            )}
 
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-primary truncate">
-              {user?.displayName ?? 'Pengguna'}
-            </p>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <Badge
-                variant={mode === 'demo' ? 'streak' : 'accent'}
-                className="px-1.5 py-0 text-[10px]"
-              >
-                {mode === 'demo' ? 'Demo' : 'Google'}
-              </Badge>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-primary truncate">
+                {user?.displayName ?? 'Pengguna'}
+              </p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <Badge
+                  variant={mode === 'demo' ? 'streak' : 'accent'}
+                  className="px-1.5 py-0 text-[10px]"
+                >
+                  {mode === 'demo' ? 'Demo' : 'Google'}
+                </Badge>
+              </div>
             </div>
-          </div>
+          </Link>
 
           <Button
             variant="ghost"

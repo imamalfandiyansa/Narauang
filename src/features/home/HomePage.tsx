@@ -244,7 +244,7 @@ export function HomePage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
-            Ringkasan, {user?.displayName?.split(' ')[0] ?? 'Pengguna'}
+            Ringkasan, {user?.displayName ?? 'Pengguna'}
           </h1>
           <p className="text-xs sm:text-sm text-secondary mt-0.5 font-numeric">
             {formatDisplayDate(getTodayDateString())}

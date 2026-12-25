@@ -14,7 +14,7 @@ import {
   Settings,
   Sun,
   Tags,
-  Trophy,
+  User,
   Wallet,
 } from 'lucide-react';
 import { Badge, Button, Drawer } from '../../components/ui';
@@ -47,10 +47,10 @@ const DRAWER_MENU_ITEMS = [
     icon: CalendarDays,
   },
   {
-    to: '/achievements',
-    label: 'Pencapaian',
-    description: 'Streak, XP, level & galeri badge',
-    icon: Trophy,
+    to: '/profile',
+    label: 'Profil',
+    description: 'Nickname, streak, XP, level & galeri badge',
+    icon: User,
   },
   {
     to: '/settings',

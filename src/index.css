@@ -210,4 +210,13 @@
   .animate-drawer-up {
     animation: narauang-drawer-up 200ms ease-out both;
   }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }

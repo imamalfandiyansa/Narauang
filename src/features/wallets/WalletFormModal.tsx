@@ -4,12 +4,13 @@ import {
   Badge,
   Button,
   CategoryIcon,
+  CurrencyInput,
   Input,
   Modal,
   Select,
   type SelectOption,
 } from '../../components/ui';
-import { formatCurrency, getCurrencyPrefix } from '../../lib/currency';
+import { WALLET_PRESETS, type WalletPreset } from '../../lib/walletPresets';
 import type {
   CreateWalletDTO,
   CurrencyCode,
@@ -17,6 +18,7 @@ import type {
   Wallet,
   WalletType,
 } from '../../types';
+import { WalletVisualCard } from './WalletVisualCard';
 
 export type WalletFormSubmitPayload =
   | { mode: 'create'; dto: CreateWalletDTO }
@@ -62,18 +64,22 @@ const WALLET_ICON_OPTIONS = [
 
 const WALLET_COLOR_PALETTE = [
   '#0E7C52',
-  '#10B981',
-  '#14B8A6',
-  '#0EA5E9',
-  '#3B82F6',
-  '#6366F1',
-  '#8B5CF6',
-  '#EC4899',
-  '#F97316',
-  '#EAB308',
-  '#EF4444',
+  '#00529B',
+  '#003D79',
+  '#006677',
+  '#6D28D9',
+  '#4C3494',
+  '#00AED6',
+  '#118EEA',
+  '#D97706',
+  '#EA580C',
+  '#EE4D2D',
   '#64748B',
 ] as const;
+
+const PRESET_SUGGESTED_NAMES = new Set(
+  WALLET_PRESETS.map((p) => p.suggestedName.toLowerCase()).filter(Boolean),
+);
 
 export function WalletFormModal({
   isOpen,
@@ -83,11 +89,12 @@ export function WalletFormModal({
 }: WalletFormModalProps) {
   const isEditing = Boolean(wallet);
 
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('custom');
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState<CurrencyCode>('IDR');
-  const [type, setType] = useState<WalletType>('cash');
-  const [initialBalanceInput, setInitialBalanceInput] = useState('0');
-  const [icon, setIcon] = useState<string>('wallet');
+  const [type, setType] = useState<WalletType>('bank');
+  const [initialBalance, setInitialBalance] = useState<number | null>(0);
+  const [icon, setIcon] = useState<string>('landmark');
   const [color, setColor] = useState<string>('#0E7C52');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -96,17 +103,25 @@ export function WalletFormModal({
     if (!isOpen) return;
 
     if (wallet) {
+      const matchedPreset = WALLET_PRESETS.find(
+        (p) =>
+          !p.isCustom &&
+          p.color.toLowerCase() === wallet.color.toLowerCase() &&
+          p.type === wallet.type,
+      );
+      setSelectedPresetId(matchedPreset?.id ?? 'custom');
       setName(wallet.name);
       setCurrency(wallet.currency);
       setType(wallet.type);
-      setInitialBalanceInput(String(wallet.initial_balance));
+      setInitialBalance(wallet.initial_balance);
       setIcon(wallet.icon);
       setColor(wallet.color);
     } else {
+      setSelectedPresetId('custom');
       setName('');
       setCurrency('IDR');
       setType('bank');
-      setInitialBalanceInput('0');
+      setInitialBalance(0);
       setIcon('landmark');
       setColor('#0E7C52');
     }
@@ -114,10 +129,28 @@ export function WalletFormModal({
     setIsSubmitting(false);
   }, [isOpen, wallet]);
 
-  const parsedInitialBalance = Number(initialBalanceInput);
-  const previewBalance = Number.isFinite(parsedInitialBalance)
-    ? parsedInitialBalance
-    : 0;
+  const handleSelectPreset = (preset: WalletPreset) => {
+    setSelectedPresetId(preset.id);
+    setColor(preset.color);
+    setType(preset.type);
+    setIcon(preset.icon);
+
+    if (!preset.isCustom && preset.suggestedName) {
+      const currentTrimmed = name.trim();
+      const canAutofillName =
+        !isEditing &&
+        (!currentTrimmed ||
+          PRESET_SUGGESTED_NAMES.has(currentTrimmed.toLowerCase()));
+      if (canAutofillName) {
+        setName(preset.suggestedName);
+      }
+    }
+  };
+
+  const previewBalance =
+    initialBalance !== null && Number.isFinite(initialBalance)
+      ? initialBalance
+      : 0;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -129,13 +162,10 @@ export function WalletFormModal({
       return;
     }
 
-    if (
-      initialBalanceInput.trim() === '' ||
-      !Number.isFinite(parsedInitialBalance)
-    ) {
-      setErrorMessage('Saldo awal harus berupa angka yang valid.');
-      return;
-    }
+    const safeInitialBalance =
+      initialBalance !== null && Number.isFinite(initialBalance)
+        ? initialBalance
+        : 0;
 
     setIsSubmitting(true);
     try {
@@ -148,7 +178,7 @@ export function WalletFormModal({
             type,
             icon,
             color,
-            initial_balance: parsedInitialBalance,
+            initial_balance: safeInitialBalance,
           },
         });
       } else {
@@ -160,7 +190,7 @@ export function WalletFormModal({
             type,
             icon,
             color,
-            initial_balance: parsedInitialBalance,
+            initial_balance: safeInitialBalance,
           },
         });
       }
@@ -181,34 +211,27 @@ export function WalletFormModal({
       title={isEditing ? 'Edit Dompet' : 'Tambah Dompet Baru'}
       description={
         isEditing
-          ? 'Perbarui detail, tampilan, atau saldo awal dompet.'
-          : 'Buat dompet baru dalam mata uang IDR atau USD.'
+          ? 'Perbarui detail, gaya kartu, atau saldo awal dompet.'
+          : 'Pilih preset cepat bank/e-wallet atau atur warna sesuai gayamu.'
       }
       size="md"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        {/* Live Preview */}
-        <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-elevated border border-border-subtle">
-          <div className="flex items-center gap-3 min-w-0">
-            <CategoryIcon iconName={icon} color={color} size="md" />
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-primary truncate">
-                {name.trim() || 'Nama Dompet'}
-              </p>
-              <p className="text-xs text-muted">
-                {WALLET_TYPE_LABELS[type]}
-              </p>
-            </div>
-          </div>
-          <div className="text-right shrink-0">
-            <Badge variant="neutral" mono>
-              {currency}
-            </Badge>
-            <p className="text-xs font-bold font-numeric text-primary mt-1">
-              {formatCurrency(previewBalance, currency)}
-            </p>
-          </div>
-        </div>
+        {/* Live Preview Kartu Dompet Penuh Warna */}
+        <WalletVisualCard
+          size="compact"
+          wallet={{
+            name: name.trim() || 'Nama Dompet',
+            currency,
+            type,
+            icon,
+            color,
+            current_balance: wallet
+              ? wallet.current_balance +
+                (previewBalance - wallet.initial_balance)
+              : previewBalance,
+          }}
+        />
 
         {errorMessage && (
           <div
@@ -219,9 +242,42 @@ export function WalletFormModal({
           </div>
         )}
 
+        {/* Preset Cepat Bank & E-Wallet Populer Indonesia */}
+        <div>
+          <span className="block text-sm font-medium text-secondary mb-2">
+            Preset Cepat
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {WALLET_PRESETS.map((preset) => {
+              const active = selectedPresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset)}
+                  aria-pressed={active}
+                  className={[
+                    'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer',
+                    active
+                      ? 'bg-accent-soft text-accent border-[1.5px] border-border-strong shadow-[var(--shadow-neo)]'
+                      : 'bg-surface-elevated text-secondary border border-border-subtle hover:border-border-strong hover:text-primary',
+                  ].join(' ')}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-border-strong/30"
+                    style={{ backgroundColor: preset.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{preset.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <Input
           label="Nama Dompet"
-          placeholder="Mis. BCA Utama, Cash Harian, Broker USD"
+          placeholder="Mis. BCA Utama, Krom Bank, GoPay, Broker USD"
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
@@ -241,7 +297,9 @@ export function WalletFormModal({
                   {currency}
                 </Badge>
                 <span className="text-xs font-medium text-secondary">
-                  {currency === 'IDR' ? 'Rupiah Indonesia' : 'Dolar Amerika Serikat'}
+                  {currency === 'IDR'
+                    ? 'Rupiah Indonesia'
+                    : 'Dolar Amerika Serikat'}
                 </span>
               </div>
               <span className="text-[11px] font-medium text-muted">
@@ -287,15 +345,12 @@ export function WalletFormModal({
             options={WALLET_TYPE_OPTIONS}
           />
 
-          <Input
+          <CurrencyInput
             label="Saldo Awal"
-            type="number"
-            inputMode="decimal"
-            step={currency === 'USD' ? '0.01' : '1'}
-            numeric
-            leftAddon={getCurrencyPrefix(currency)}
-            value={initialBalanceInput}
-            onChange={(e) => setInitialBalanceInput(e.target.value)}
+            currency={currency}
+            value={initialBalance}
+            onValueChange={setInitialBalance}
+            allowNegative
             helperText={
               isEditing
                 ? 'Selisih saldo awal otomatis menyesuaikan saldo kini.'
@@ -307,7 +362,7 @@ export function WalletFormModal({
         {/* Pemilih Warna */}
         <div>
           <span className="block text-sm font-medium text-secondary mb-2">
-            Warna Aksen
+            Warna Kartu
           </span>
           <div className="flex flex-wrap gap-2">
             {WALLET_COLOR_PALETTE.map((swatch) => {
@@ -316,7 +371,10 @@ export function WalletFormModal({
                 <button
                   key={swatch}
                   type="button"
-                  onClick={() => setColor(swatch)}
+                  onClick={() => {
+                    setColor(swatch);
+                    setSelectedPresetId('custom');
+                  }}
                   aria-label={`Pilih warna ${swatch}`}
                   aria-pressed={selected}
                   className={[
@@ -369,18 +427,10 @@ export function WalletFormModal({
         </div>
 
         <div className="pt-3 border-t border-border-subtle flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
+          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
             Batal
           </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isSubmitting}
-          >
+          <Button type="submit" variant="primary" isLoading={isSubmitting}>
             {isEditing ? 'Simpan Perubahan' : 'Buat Dompet'}
           </Button>
         </div>
