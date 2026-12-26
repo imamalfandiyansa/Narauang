@@ -56,16 +56,31 @@ export function distributeWidgetsToMasonryColumns(
   return { leftCol, rightCol, leftWeight, rightWeight };
 }
 
+export interface NormalizeHomeWidgetsOptions {
+  hasCustomizedHome?: boolean;
+}
+
 /**
  * Menormalisasi susunan widget Home dari Supabase maupun localStorage Mode Demo.
- * - Mempertahankan urutan & visibilitas widget yang sudah tersimpan oleh pengguna.
- * - Secara otomatis menyisipkan widget baru (mis. `wallet_cards` bagi pengguna lama
- *   yang baru memiliki 6 widget) tanpa error dan tanpa perlu reset database.
+ * - Pengguna baru (belum pernah mengatur Home & masih memakai default 6-widget lama dari SQL trigger)
+ *   otomatis diarahkan ke 4 widget inti yang lega dan ramah pemula.
+ * - Pengguna lama yang sudah pernah mengatur Home (`hasCustomizedHome === true`)
+ *   tetap dihormati 100% susunan & visibilitas pilihannya.
  */
 export function normalizeHomeWidgets(
   rawWidgets?: HomeWidgetConfig[] | null,
+  options?: NormalizeHomeWidgetsOptions,
 ): HomeWidgetConfig[] {
   if (!Array.isArray(rawWidgets) || rawWidgets.length === 0) {
+    return DEFAULT_HOME_WIDGETS.map((w, idx) => ({ ...w, order: idx }));
+  }
+
+  const hasWalletCardsWidget = rawWidgets.some(
+    (item) => item?.id === 'wallet_cards',
+  );
+
+  // Baris default lama dari SQL trigger (6 widget tanpa wallet_cards & belum pernah dikustomisasi)
+  if (options?.hasCustomizedHome === false && !hasWalletCardsWidget) {
     return DEFAULT_HOME_WIDGETS.map((w, idx) => ({ ...w, order: idx }));
   }
 

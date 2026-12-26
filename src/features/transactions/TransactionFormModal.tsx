@@ -5,10 +5,11 @@ import {
   Badge,
   Button,
   CurrencyInput,
+  CustomSelect,
   DatePickerField,
   Input,
   Modal,
-  Select,
+  type CustomSelectOption,
 } from '../../components/ui';
 import {
   convertCurrency,
@@ -433,6 +434,36 @@ export function TransactionFormModal({
   const canTransfer = wallets.length >= 2;
   const sourceCurrency = sourceWallet?.currency ?? 'IDR';
 
+  const sourceWalletOptions = useMemo<CustomSelectOption[]>(
+    () =>
+      wallets.map((w) => ({
+        value: w.id,
+        label: w.name,
+        badge: w.currency,
+        description: formatCurrency(w.current_balance, w.currency),
+        icon: w.icon,
+        color: w.color,
+      })),
+    [wallets],
+  );
+
+  const destinationWalletOptions = useMemo<CustomSelectOption[]>(
+    () =>
+      wallets.map((w) => ({
+        value: w.id,
+        label: w.name,
+        badge: w.currency,
+        description:
+          w.id === walletId
+            ? 'Sama dengan dompet asal'
+            : formatCurrency(w.current_balance, w.currency),
+        icon: w.icon,
+        color: w.color,
+        disabled: w.id === walletId,
+      })),
+    [wallets, walletId],
+  );
+
   return (
     <Modal
       isOpen={isOpen}
@@ -525,18 +556,14 @@ export function TransactionFormModal({
               {type === 'transfer' ? (
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2 items-end">
-                    <Select
+                    <CustomSelect
                       label="Dompet Asal"
+                      sheetTitle="Pilih Dompet Asal"
                       value={walletId}
-                      onChange={(e) => handleSourceWalletChange(e.target.value)}
-                    >
-                      {wallets.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.name} ({w.currency}) —{' '}
-                          {formatCurrency(w.current_balance, w.currency)}
-                        </option>
-                      ))}
-                    </Select>
+                      onChange={handleSourceWalletChange}
+                      options={sourceWalletOptions}
+                      placeholder="Pilih dompet asal"
+                    />
 
                     <Button
                       variant="secondary"
@@ -549,25 +576,14 @@ export function TransactionFormModal({
                       <ArrowLeftRight className="h-4 w-4" />
                     </Button>
 
-                    <Select
+                    <CustomSelect
                       label="Dompet Tujuan"
+                      sheetTitle="Pilih Dompet Tujuan"
                       value={destinationWalletId}
-                      onChange={(e) => handleDestWalletChange(e.target.value)}
-                    >
-                      <option value="" disabled>
-                        Pilih dompet tujuan
-                      </option>
-                      {wallets.map((w) => (
-                        <option
-                          key={w.id}
-                          value={w.id}
-                          disabled={w.id === walletId}
-                        >
-                          {w.name} ({w.currency}) —{' '}
-                          {formatCurrency(w.current_balance, w.currency)}
-                        </option>
-                      ))}
-                    </Select>
+                      onChange={handleDestWalletChange}
+                      options={destinationWalletOptions}
+                      placeholder="Pilih dompet tujuan"
+                    />
                   </div>
 
                   {isCrossCurrencyTransfer &&
@@ -594,18 +610,14 @@ export function TransactionFormModal({
                     )}
                 </div>
               ) : (
-                <Select
+                <CustomSelect
                   label="Dompet"
+                  sheetTitle="Pilih Dompet"
                   value={walletId}
-                  onChange={(e) => handleSourceWalletChange(e.target.value)}
-                >
-                  {wallets.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.currency}) —{' '}
-                      {formatCurrency(w.current_balance, w.currency)}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={handleSourceWalletChange}
+                  options={sourceWalletOptions}
+                  placeholder="Pilih dompet"
+                />
               )}
 
               {/* Nominal Utama (+ Nominal Tujuan jika Transfer Lintas Kurs) */}

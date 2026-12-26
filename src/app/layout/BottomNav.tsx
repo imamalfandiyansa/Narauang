@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -85,17 +85,28 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
     navigate('/login');
   };
 
+  const handleTabClick = (
+    event: MouseEvent<HTMLAnchorElement>,
+    alreadyActive: boolean,
+  ) => {
+    if (alreadyActive) {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <>
       <nav
         aria-label="Navigasi mobile"
-        className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-surface border-t-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-floating-nav)] px-2 z-30 grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 inset-x-0 h-16 bg-surface border-t-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-floating-nav)] px-2 z-30 grid grid-cols-5 items-center select-none"
       >
         <NavLink
           to="/"
           end
+          onClick={(e) => handleTabClick(e, isHomeActive)}
           className={[
-            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors',
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors touch-manipulation',
             isHomeActive ? 'text-accent' : 'text-muted hover:text-primary',
           ].join(' ')}
         >
@@ -113,8 +124,9 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
 
         <NavLink
           to="/transactions"
+          onClick={(e) => handleTabClick(e, isTxActive)}
           className={[
-            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors',
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors touch-manipulation',
             isTxActive ? 'text-accent' : 'text-muted hover:text-primary',
           ].join(' ')}
         >
@@ -137,7 +149,7 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
             whileHover={{ scale: 1.04 }}
             onClick={onOpenQuickAdd}
             aria-label="Catat Transaksi"
-            className="w-12 h-12 -mt-5 rounded-full bg-accent hover:bg-accent-hover text-on-accent neo-interactive flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="w-12 h-12 -mt-5 rounded-full bg-accent hover:bg-accent-hover text-on-accent neo-interactive flex items-center justify-center cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Plus className="h-6 w-6 stroke-[2.5]" aria-hidden="true" />
           </motion.button>
@@ -145,8 +157,9 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
 
         <NavLink
           to="/wallets"
+          onClick={(e) => handleTabClick(e, isWalletsActive)}
           className={[
-            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors',
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors touch-manipulation',
             isWalletsActive ? 'text-accent' : 'text-muted hover:text-primary',
           ].join(' ')}
         >
@@ -168,7 +181,7 @@ export function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
           aria-expanded={isMenuOpen}
           aria-haspopup="dialog"
           className={[
-            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer',
+            'relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer touch-manipulation',
             isMenuActive ? 'text-accent' : 'text-muted hover:text-primary',
           ].join(' ')}
         >

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRightLeft,
+  BookOpen,
   Globe,
   LogOut,
   Monitor,
@@ -38,9 +39,11 @@ import {
   getExchangeRateSourceLabel,
   type LiveExchangeRateResult,
 } from '../../lib/exchangeRate';
+import { clearPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import type { ThemeMode, UserPreferences } from '../../types';
 import { useAuth } from '../auth/AuthContext';
+import { OnboardingTourModal } from '../home/OnboardingTourModal';
 
 const THEME_CHOICES: {
   value: ThemeMode;
@@ -98,6 +101,9 @@ export function SettingsPage() {
   const [isResetAccountModalOpen, setIsResetAccountModalOpen] = useState(false);
   const [resetConfirmText, setResetConfirmText] = useState('');
   const [isResettingAccount, setIsResettingAccount] = useState(false);
+
+  // Modal Panduan Pemula (Onboarding 4 langkah)
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
 
   const loadPreferences = useCallback(async () => {
     setIsLoading(true);
@@ -236,6 +242,7 @@ export function SettingsPage() {
     setIsResettingDemo(true);
     try {
       await repository.resetDemoData();
+      clearPageCache();
       const freshPrefs = await repository.preferences.get();
       setPreferences(freshPrefs);
       setRateValue(freshPrefs.usd_to_idr_rate);
@@ -270,6 +277,7 @@ export function SettingsPage() {
     setIsResettingAccount(true);
     try {
       await repository.resetAccountData();
+      clearPageCache();
 
       // Muat ulang seluruh state dasar (preferensi, dompet, kategori, transaksi, gamifikasi)
       const [freshPrefs] = await Promise.all([
@@ -564,7 +572,36 @@ export function SettingsPage() {
             </Card>
           )}
 
-          {/* 4. Info Akun & Logout */}
+          {/* 4. Panduan Pemula */}
+          <Card variant="subtle" padding="sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-accent-soft text-accent border border-accent/25 flex items-center justify-center shrink-0">
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-primary leading-tight">
+                    Panduan Pemula Narauang
+                  </p>
+                  <p className="text-xs text-muted mt-0.5">
+                    Buka kembali tur 4 langkah tentang dompet IDR/USD, catat
+                    cepat, dan Atur Home.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<BookOpen className="h-3.5 w-3.5" />}
+                onClick={() => setIsOnboardingOpen(true)}
+              >
+                Lihat Panduan Pemula
+              </Button>
+            </div>
+          </Card>
+
+          {/* 5. Info Akun & Logout */}
           <Card variant="subtle">
             <CardHeader>
               <div className="flex items-center gap-3 min-w-0">
@@ -758,6 +795,11 @@ export function SettingsPage() {
           </div>
         </div>
       </Modal>
+      {/* Modal Panduan Pemula (Onboarding 4 Langkah) */}
+      <OnboardingTourModal
+        isOpen={isOnboardingOpen}
+        onClose={() => setIsOnboardingOpen(false)}
+      />
     </div>
   );
 }

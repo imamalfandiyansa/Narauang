@@ -9,18 +9,19 @@ const RepositoryContext = createContext<INarauangRepository | null>(null);
 
 export function RepositoryProvider({ children }: { children: ReactNode }) {
   const { user, mode } = useAuth();
+  const userId = user?.id ?? null;
 
   const repository = useMemo<INarauangRepository | null>(() => {
     if (mode === 'demo') {
       return new DemoRepository();
     }
 
-    if (mode === 'supabase' && user && supabase) {
-      return new SupabaseRepository(supabase, user.id);
+    if (mode === 'supabase' && userId && supabase) {
+      return new SupabaseRepository(supabase, userId);
     }
 
     return null;
-  }, [mode, user]);
+  }, [mode, userId]);
 
   return (
     <RepositoryContext.Provider value={repository}>

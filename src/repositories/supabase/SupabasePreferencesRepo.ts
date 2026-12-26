@@ -21,13 +21,21 @@ interface UserPreferencesRow {
 }
 
 function mapPreferencesRow(row: UserPreferencesRow): UserPreferences {
+  const hasCustomizedHome = Boolean(row.has_customized_home);
+  const isUntouchedLegacyDefault =
+    row.created_at === row.updated_at && !hasCustomizedHome;
+  const resolvedTheme: UserPreferences['theme'] =
+    isUntouchedLegacyDefault && row.theme === 'system' ? 'light' : row.theme;
+
   return {
     user_id: row.user_id,
-    theme: row.theme,
+    theme: resolvedTheme,
     usd_to_idr_rate: Number(row.usd_to_idr_rate) || DEFAULT_USD_TO_IDR_RATE,
     show_combined_balance: Boolean(row.show_combined_balance),
-    has_customized_home: Boolean(row.has_customized_home),
-    home_widgets: normalizeHomeWidgets(row.home_widgets),
+    has_customized_home: hasCustomizedHome,
+    home_widgets: normalizeHomeWidgets(row.home_widgets, {
+      hasCustomizedHome,
+    }),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -63,7 +71,7 @@ export class SupabasePreferencesRepo implements IPreferencesRepository {
       .upsert(
         {
           user_id: this.userId,
-          theme: 'system',
+          theme: 'light',
           usd_to_idr_rate: DEFAULT_USD_TO_IDR_RATE,
           show_combined_balance: false,
           has_customized_home: false,
@@ -99,7 +107,9 @@ export class SupabasePreferencesRepo implements IPreferencesRepository {
       patch.has_customized_home = dto.has_customized_home;
     }
     if (dto.home_widgets !== undefined) {
-      patch.home_widgets = normalizeHomeWidgets(dto.home_widgets);
+      patch.home_widgets = normalizeHomeWidgets(dto.home_widgets, {
+        hasCustomizedHome: true,
+      });
     }
 
     const { data, error } = await this.client

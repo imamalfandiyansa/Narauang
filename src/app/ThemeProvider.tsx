@@ -23,7 +23,7 @@ export interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function getStoredTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'system';
+  if (typeof window === 'undefined') return 'light';
   try {
     const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (raw === 'light' || raw === 'dark' || raw === 'system') {
@@ -32,7 +32,7 @@ function getStoredTheme(): ThemeMode {
   } catch {
     // Ignore storage read errors in restricted environments
   }
-  return 'system';
+  return 'light';
 }
 
 function getSystemTheme(): ResolvedTheme {

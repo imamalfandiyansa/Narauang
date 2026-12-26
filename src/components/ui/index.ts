@@ -27,7 +27,13 @@ export {
   type CurrencyInputProps,
 } from './CurrencyInput';
 export {
+  CustomSelect,
+  type CustomSelectOption,
+  type CustomSelectProps,
+} from './CustomSelect';
+export {
   DatePickerField,
+  DatePickerField as CustomDatePicker,
   type DatePickerFieldProps,
 } from './DatePickerField';
 export { Drawer, type DrawerProps } from './Drawer';
@@ -42,7 +48,6 @@ export {
   SPRING_SNAPPY,
   StaggerItem,
 } from './MotionPrimitives';
-export { Select, type SelectOption, type SelectProps } from './Select';
 export { Switch, type SwitchProps } from './Switch';
 export {
   ToastContainer,

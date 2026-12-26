@@ -33,9 +33,9 @@ export function PageTransition({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: EASE_OUT_FAST }}
+      transition={{ duration: 0.16, ease: EASE_OUT_FAST }}
       className={className}
     >
       {children}

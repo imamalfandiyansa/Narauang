@@ -36,6 +36,11 @@ export function AppShell() {
     };
   }, [repository, setTheme]);
 
+  // Pastikan setiap perpindahan halaman selalu mulai rapi dari puncak viewport
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
+
   const initials = (user?.displayName ?? 'N')
     .split(' ')
     .filter(Boolean)

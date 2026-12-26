@@ -276,7 +276,7 @@ export function createCleanDemoAccountData(): DemoDatabaseState {
 
   const preferences: UserPreferences = {
     user_id: DEMO_USER_ID,
-    theme: 'system',
+    theme: 'light',
     usd_to_idr_rate: DEFAULT_USD_TO_IDR_RATE,
     show_combined_balance: false,
     has_customized_home: false,
@@ -663,7 +663,7 @@ export function createDemoSeedData(): DemoDatabaseState {
   // 4. Preferensi pengguna default
   const preferences: UserPreferences = {
     user_id: DEMO_USER_ID,
-    theme: 'system',
+    theme: 'light',
     usd_to_idr_rate: DEFAULT_USD_TO_IDR_RATE,
     show_combined_balance: false,
     has_customized_home: false,

@@ -5,10 +5,10 @@ import {
   Badge,
   Button,
   CategoryIcon,
+  CustomSelect,
   Input,
   Modal,
-  Select,
-  type SelectOption,
+  type CustomSelectOption,
 } from '../../components/ui';
 import type {
   Category,
@@ -104,12 +104,21 @@ export function CategoryFormModal({
     [parentCategories, type],
   );
 
-  const parentSelectOptions = useMemo<SelectOption[]>(
+  const parentSelectOptions = useMemo<CustomSelectOption[]>(
     () => [
-      { value: '', label: '— Jadikan Kategori Induk —' },
+      {
+        value: '',
+        label: 'Jadikan Kategori Induk',
+        description: 'Kategori tingkat utama',
+        icon: 'tag',
+        color: '#64748B',
+      },
       ...compatibleParents.map((parent) => ({
         value: parent.id,
-        label: `Sub-Kategori dari: ${parent.name}`,
+        label: parent.name,
+        description: 'Jadikan Sub-Kategori di bawah induk ini',
+        icon: parent.icon,
+        color: parent.color,
       })),
     ],
     [compatibleParents],
@@ -274,12 +283,13 @@ export function CategoryFormModal({
               </div>
             </div>
 
-            <Select
+            <CustomSelect
               label="Kategori Induk (Opsional)"
+              sheetTitle="Pilih Kategori Induk"
               value={parentId}
-              onChange={(e) => handleParentChange(e.target.value)}
+              onChange={handleParentChange}
               options={parentSelectOptions}
-              helperText="Biarkan kosong untuk membuat Kategori Induk, atau pilih induk untuk membuat Sub-Kategori."
+              helperText="Biarkan sebagai Kategori Induk, atau pilih salah satu induk untuk membuat Sub-Kategori."
             />
           </>
         )}

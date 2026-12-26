@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LayoutGrid, SlidersHorizontal } from 'lucide-react';
 import { useToast } from '../../app/ToastProvider';
 import { Button, Card, StaggerItem } from '../../components/ui';
@@ -9,6 +9,11 @@ import {
   distributeWidgetsToMasonryColumns,
   normalizeHomeWidgets,
 } from '../../lib/homeWidgets';
+import {
+  hasCompletedOnboarding,
+  markOnboardingCompleted,
+} from '../../lib/onboarding';
+import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
   evaluateAndSyncGamification,
@@ -26,6 +31,7 @@ import type {
 } from '../../types';
 import { useAuth } from '../auth/AuthContext';
 import { CustomizeHomeModal } from './CustomizeHomeModal';
+import { OnboardingTourModal } from './OnboardingTourModal';
 import { BalanceSummaryWidget } from './widgets/BalanceSummaryWidget';
 import { CashflowCalendarWidget } from './widgets/CashflowCalendarWidget';
 import { CategoryDonutWidget } from './widgets/CategoryDonutWidget';
@@ -33,6 +39,13 @@ import { GamificationStreakWidget } from './widgets/GamificationStreakWidget';
 import { IncomeExpenseWidget } from './widgets/IncomeExpenseWidget';
 import { RecentTransactionsWidget } from './widgets/RecentTransactionsWidget';
 import { WalletCardsWidget } from './widgets/WalletCardsWidget';
+
+interface HomeDashboardCache {
+  wallets: Wallet[];
+  transactions: TransactionWithRelations[];
+  preferences: UserPreferences;
+  gamification: GamificationOverview;
+}
 
 function useIsLargeDesktop(): boolean {
   const [isLarge, setIsLarge] = useState<boolean>(() => {
@@ -53,62 +66,106 @@ function useIsLargeDesktop(): boolean {
 
 export function HomePage() {
   const repository = useRepository();
-  const { user } = useAuth();
+  const { user, mode } = useAuth();
   const { showToast, showBadgeToast } = useToast();
   const isLargeDesktop = useIsLargeDesktop();
 
-  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
+  const initialCached = getPageCache<HomeDashboardCache>(cacheScope, 'home');
+
+  const [wallets, setWallets] = useState<Wallet[]>(
+    () => initialCached?.wallets ?? [],
+  );
   const [transactions, setTransactions] = useState<TransactionWithRelations[]>(
-    [],
+    () => initialCached?.transactions ?? [],
   );
-  const [preferences, setPreferences] = useState<UserPreferences | null>(null);
+  const [preferences, setPreferences] = useState<UserPreferences | null>(
+    () => initialCached?.preferences ?? null,
+  );
   const [gamification, setGamification] = useState<GamificationOverview | null>(
-    null,
+    () => initialCached?.gamification ?? null,
   );
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialCached);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [isMarkingNoSpend, setIsMarkingNoSpend] = useState(false);
   const [noSpendFeedback, setNoSpendFeedback] = useState<string | null>(null);
   const [noSpendError, setNoSpendError] = useState<string | null>(null);
 
-  const loadDashboard = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const [txResult, prefs, gami] = await Promise.all([
-        fetchTransactionsWithRelations(repository),
-        repository.preferences.get(),
-        fetchGamificationOverview(repository),
-      ]);
+  const hasLoadedOnceRef = useRef(Boolean(initialCached));
 
-      setWallets(txResult.wallets);
-      setTransactions(txResult.items);
-      setPreferences(prefs);
-      setGamification(gami);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat dashboard Home.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repository]);
+  const loadDashboard = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const shouldShowSkeleton = !options?.silent && !hasLoadedOnceRef.current;
+      if (shouldShowSkeleton) {
+        setIsLoading(true);
+      }
+      setErrorMessage(null);
+      try {
+        const [txResult, prefs, gami] = await Promise.all([
+          fetchTransactionsWithRelations(repository),
+          repository.preferences.get(),
+          fetchGamificationOverview(repository),
+        ]);
+
+        setWallets(txResult.wallets);
+        setTransactions(txResult.items);
+        setPreferences(prefs);
+        setGamification(gami);
+        hasLoadedOnceRef.current = true;
+        setPageCache<HomeDashboardCache>(cacheScope, 'home', {
+          wallets: txResult.wallets,
+          transactions: txResult.items,
+          preferences: prefs,
+          gamification: gami,
+        });
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat dashboard Home.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [repository, cacheScope],
+  );
 
   useEffect(() => {
-    void loadDashboard();
+    void loadDashboard({ silent: hasLoadedOnceRef.current });
   }, [loadDashboard]);
 
   useEffect(() => {
     return subscribeDataChanged(() => {
-      void loadDashboard();
+      void loadDashboard({ silent: true });
     });
   }, [loadDashboard]);
 
+  // Tampilkan Tutorial Onboarding 4 langkah otomatis 1 kali bagi pengguna baru / Mode Demo pertama kali
+  useEffect(() => {
+    if (isLoading || !user || !mode) return;
+    if (hasCompletedOnboarding(user.id, mode)) return;
+
+    const timer = window.setTimeout(() => {
+      setIsOnboardingOpen(true);
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, user, mode]);
+
+  const handleCompleteOnboarding = () => {
+    if (user && mode) {
+      markOnboardingCompleted(user.id, mode);
+    }
+    setIsOnboardingOpen(false);
+  };
+
   const orderedWidgets = useMemo(
-    () => normalizeHomeWidgets(preferences?.home_widgets),
-    [preferences?.home_widgets],
+    () =>
+      normalizeHomeWidgets(preferences?.home_widgets, {
+        hasCustomizedHome: preferences?.has_customized_home,
+      }),
+    [preferences?.home_widgets, preferences?.has_customized_home],
   );
 
   const visibleWidgets = useMemo(
@@ -385,6 +442,13 @@ export function HomePage() {
         onClose={() => setIsCustomizeOpen(false)}
         widgets={orderedWidgets}
         onSave={handleSaveWidgetOrder}
+      />
+
+      {/* Tutorial Onboarding Interaktif 4 Langkah (otomatis 1x untuk pengguna baru) */}
+      <OnboardingTourModal
+        isOpen={isOnboardingOpen}
+        onClose={handleCompleteOnboarding}
+        onComplete={handleCompleteOnboarding}
       />
     </div>
   );

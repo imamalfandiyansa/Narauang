@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useToast } from '../../app/ToastProvider';
 import { Badge, Button, Card, Modal } from '../../components/ui';
@@ -15,6 +15,7 @@ import {
   getTodayDateString,
   parseLocalDate,
 } from '../../lib/date';
+import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
   buildCalendarDaySummaries,
@@ -27,9 +28,16 @@ import type {
   DailyCheckin,
   TransactionWithRelations,
 } from '../../types';
+import { useAuth } from '../auth/AuthContext';
 import { TransactionFormModal } from '../transactions/TransactionFormModal';
 import { CashflowCalendar } from './CashflowCalendar';
 import { DayTransactionsPanel } from './DayTransactionsPanel';
+
+interface CalendarMonthCache {
+  transactions: TransactionWithRelations[];
+  checkins: DailyCheckin[];
+  usdToIdrRate: number;
+}
 
 const CURRENCY_FILTER_TABS: {
   value: AnalyticsCurrencyFilter;
@@ -42,6 +50,7 @@ const CURRENCY_FILTER_TABS: {
 
 export function CalendarPage() {
   const repository = useRepository();
+  const { user } = useAuth();
   const { showToast } = useToast();
   const today = getTodayDateString();
 
@@ -50,14 +59,32 @@ export function CalendarPage() {
   const [currencyFilter, setCurrencyFilter] =
     useState<AnalyticsCurrencyFilter>('IDR');
 
+  const visibleGridBounds = useMemo(() => {
+    const cells = getCalendarMonthGrid(referenceDate);
+    return {
+      startDate: cells[0]?.date ?? getMonthRange(referenceDate).startDate,
+      endDate:
+        cells[cells.length - 1]?.date ?? getMonthRange(referenceDate).endDate,
+    };
+  }, [referenceDate]);
+
+  const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
+  const monthCacheKey = `calendar:${visibleGridBounds.startDate}:${visibleGridBounds.endDate}`;
+  const initialCached = getPageCache<CalendarMonthCache>(
+    cacheScope,
+    monthCacheKey,
+  );
+
   const [transactions, setTransactions] = useState<TransactionWithRelations[]>(
-    [],
+    () => initialCached?.transactions ?? [],
   );
-  const [checkins, setCheckins] = useState<DailyCheckin[]>([]);
+  const [checkins, setCheckins] = useState<DailyCheckin[]>(
+    () => initialCached?.checkins ?? [],
+  );
   const [usdToIdrRate, setUsdToIdrRate] = useState<number>(
-    DEFAULT_USD_TO_IDR_RATE,
+    () => initialCached?.usdToIdrRate ?? DEFAULT_USD_TO_IDR_RATE,
   );
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialCached);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Modal tambah/edit/hapus transaksi
@@ -71,45 +98,56 @@ export function CalendarPage() {
   );
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const visibleGridBounds = useMemo(() => {
-    const cells = getCalendarMonthGrid(referenceDate);
-    return {
-      startDate: cells[0]?.date ?? getMonthRange(referenceDate).startDate,
-      endDate:
-        cells[cells.length - 1]?.date ?? getMonthRange(referenceDate).endDate,
-    };
-  }, [referenceDate]);
+  const hasLoadedOnceRef = useRef(Boolean(initialCached));
 
-  const loadCalendarData = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const [txResult, monthCheckins, prefs] = await Promise.all([
-        fetchTransactionsWithRelations(repository, {
-          startDate: visibleGridBounds.startDate,
-          endDate: visibleGridBounds.endDate,
-        }),
-        repository.gamification.getCheckins({
-          startDate: visibleGridBounds.startDate,
-          endDate: visibleGridBounds.endDate,
-        }),
-        repository.preferences.get(),
-      ]);
+  const loadCalendarData = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent && !hasLoadedOnceRef.current) {
+        setIsLoading(true);
+      }
+      setErrorMessage(null);
+      try {
+        const [txResult, monthCheckins, prefs] = await Promise.all([
+          fetchTransactionsWithRelations(repository, {
+            startDate: visibleGridBounds.startDate,
+            endDate: visibleGridBounds.endDate,
+          }),
+          repository.gamification.getCheckins({
+            startDate: visibleGridBounds.startDate,
+            endDate: visibleGridBounds.endDate,
+          }),
+          repository.preferences.get(),
+        ]);
 
-      setTransactions(txResult.items);
-      setCheckins(monthCheckins);
-      setUsdToIdrRate(prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat data kalender.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repository, visibleGridBounds.startDate, visibleGridBounds.endDate]);
+        const rate = prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE;
+        setTransactions(txResult.items);
+        setCheckins(monthCheckins);
+        setUsdToIdrRate(rate);
+        hasLoadedOnceRef.current = true;
+        setPageCache<CalendarMonthCache>(cacheScope, monthCacheKey, {
+          transactions: txResult.items,
+          checkins: monthCheckins,
+          usdToIdrRate: rate,
+        });
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat data kalender.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [
+      repository,
+      cacheScope,
+      monthCacheKey,
+      visibleGridBounds.startDate,
+      visibleGridBounds.endDate,
+    ],
+  );
 
   useEffect(() => {
-    void loadCalendarData();
+    void loadCalendarData({ silent: hasLoadedOnceRef.current });
   }, [loadCalendarData]);
 
   useEffect(() => {
@@ -120,7 +158,7 @@ export function CalendarPage() {
         domain === 'categories' ||
         domain === 'all'
       ) {
-        void loadCalendarData();
+        void loadCalendarData({ silent: true });
       }
     });
   }, [loadCalendarData]);

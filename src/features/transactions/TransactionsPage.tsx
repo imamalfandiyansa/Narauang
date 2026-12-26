@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Plus,
@@ -11,12 +11,15 @@ import {
   Badge,
   Button,
   Card,
+  CustomDatePicker,
+  CustomSelect,
   Input,
   Modal,
-  Select,
+  type CustomSelectOption,
 } from '../../components/ui';
 import { formatCurrency, formatIDR, formatUSD } from '../../lib/currency';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
+import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
   deleteTransaction,
@@ -27,8 +30,14 @@ import type {
   TransactionWithRelations,
   Wallet,
 } from '../../types';
+import { useAuth } from '../auth/AuthContext';
 import { TransactionFormModal } from './TransactionFormModal';
 import { TransactionList } from './TransactionList';
+
+interface TransactionsPageCache {
+  items: TransactionWithRelations[];
+  wallets: Wallet[];
+}
 
 type TypeFilterValue = 'all' | TransactionType;
 
@@ -41,11 +50,22 @@ const TYPE_FILTER_OPTIONS: { value: TypeFilterValue; label: string }[] = [
 
 export function TransactionsPage() {
   const repository = useRepository();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
-  const [items, setItems] = useState<TransactionWithRelations[]>([]);
-  const [wallets, setWallets] = useState<Wallet[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
+  const initialCached = getPageCache<TransactionsPageCache>(
+    cacheScope,
+    'transactions:default',
+  );
+
+  const [items, setItems] = useState<TransactionWithRelations[]>(
+    () => initialCached?.items ?? [],
+  );
+  const [wallets, setWallets] = useState<Wallet[]>(
+    () => initialCached?.wallets ?? [],
+  );
+  const [isLoading, setIsLoading] = useState(!initialCached);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -66,29 +86,49 @@ export function TransactionsPage() {
   );
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadTransactions = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const result = await fetchTransactionsWithRelations(repository, {
-        type: typeFilter === 'all' ? undefined : typeFilter,
-        walletId: walletFilter === 'ALL' ? undefined : walletFilter,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
-      });
-      setItems(result.items);
-      setWallets(result.wallets);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat daftar transaksi.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repository, typeFilter, walletFilter, startDate, endDate]);
+  const hasLoadedOnceRef = useRef(Boolean(initialCached));
+
+  const loadTransactions = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent && !hasLoadedOnceRef.current) {
+        setIsLoading(true);
+      }
+      setErrorMessage(null);
+      try {
+        const result = await fetchTransactionsWithRelations(repository, {
+          type: typeFilter === 'all' ? undefined : typeFilter,
+          walletId: walletFilter === 'ALL' ? undefined : walletFilter,
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
+        });
+        setItems(result.items);
+        setWallets(result.wallets);
+        hasLoadedOnceRef.current = true;
+
+        if (
+          typeFilter === 'all' &&
+          walletFilter === 'ALL' &&
+          !startDate &&
+          !endDate
+        ) {
+          setPageCache<TransactionsPageCache>(cacheScope, 'transactions:default', {
+            items: result.items,
+            wallets: result.wallets,
+          });
+        }
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat daftar transaksi.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [repository, cacheScope, typeFilter, walletFilter, startDate, endDate],
+  );
 
   useEffect(() => {
-    void loadTransactions();
+    void loadTransactions({ silent: hasLoadedOnceRef.current });
   }, [loadTransactions]);
 
   useEffect(() => {
@@ -99,7 +139,7 @@ export function TransactionsPage() {
         domain === 'categories' ||
         domain === 'all'
       ) {
-        void loadTransactions();
+        void loadTransactions({ silent: true });
       }
     });
   }, [loadTransactions]);
@@ -153,6 +193,26 @@ export function TransactionsPage() {
       walletFilter !== 'ALL' ||
       startDate ||
       endDate,
+  );
+
+  const walletFilterOptions = useMemo<CustomSelectOption[]>(
+    () => [
+      {
+        value: 'ALL',
+        label: 'Semua Dompet',
+        icon: 'wallet-cards',
+        color: '#0E7C52',
+      },
+      ...wallets.map((w) => ({
+        value: w.id,
+        label: w.name,
+        badge: w.is_archived ? `${w.currency} · Arsip` : w.currency,
+        description: formatCurrency(w.current_balance, w.currency),
+        icon: w.icon,
+        color: w.color,
+      })),
+    ],
+    [wallets],
   );
 
   const handleResetFilters = () => {
@@ -213,7 +273,7 @@ export function TransactionsPage() {
       {/* Panel Pencarian & Filter */}
       <Card variant="default" padding="sm" className="space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-5">
+          <div className="md:col-span-4">
             <Input
               placeholder="Cari catatan, kategori, atau dompet..."
               value={searchQuery}
@@ -223,38 +283,38 @@ export function TransactionsPage() {
           </div>
 
           <div className="md:col-span-3">
-            <Select
-              aria-label="Filter dompet"
+            <CustomSelect
+              ariaLabel="Filter dompet"
+              sheetTitle="Filter Dompet"
               value={walletFilter}
-              onChange={(e) => setWalletFilter(e.target.value)}
-            >
-              <option value="ALL">Semua Dompet</option>
-              {wallets.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name} ({w.currency})
-                  {w.is_archived ? ' · Arsip' : ''}
-                </option>
-              ))}
-            </Select>
-          </div>
-
-          <div className="md:col-span-2">
-            <Input
-              aria-label="Tanggal mulai"
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="font-numeric text-xs"
+              onChange={setWalletFilter}
+              options={walletFilterOptions}
+              selectSize="sm"
+              className="h-11"
             />
           </div>
 
-          <div className="md:col-span-2">
-            <Input
-              aria-label="Tanggal akhir"
-              type="date"
+          <div className="md:col-span-5 grid grid-cols-2 gap-2">
+            <CustomDatePicker
+              label=""
+              ariaLabel="Tanggal mulai"
+              placeholder="Dari tanggal"
+              value={startDate}
+              onChange={setStartDate}
+              showShortcuts={false}
+              allowClear
+              compact
+            />
+
+            <CustomDatePicker
+              label=""
+              ariaLabel="Tanggal akhir"
+              placeholder="Sampai tanggal"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="font-numeric text-xs"
+              onChange={setEndDate}
+              showShortcuts={false}
+              allowClear
+              compact
             />
           </div>
         </div>

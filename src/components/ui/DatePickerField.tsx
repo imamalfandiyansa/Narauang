@@ -13,6 +13,7 @@ import {
   addMonths,
   formatDisplayDate,
   formatMonthYear,
+  formatShortDate,
   getCalendarMonthGrid,
   getTodayDateString,
   WEEKDAY_LABELS_ID,
@@ -22,8 +23,12 @@ import { SPRING_MODAL } from './MotionPrimitives';
 
 export interface DatePickerFieldProps {
   label?: string;
-  value: string; // 'YYYY-MM-DD'
+  ariaLabel?: string;
+  value: string; // 'YYYY-MM-DD' atau '' (belum dipilih)
   onChange: (nextDate: string) => void;
+  placeholder?: string;
+  allowClear?: boolean;
+  compact?: boolean;
   showShortcuts?: boolean;
   disabled?: boolean;
   error?: string;
@@ -32,8 +37,12 @@ export interface DatePickerFieldProps {
 
 export function DatePickerField({
   label = 'Tanggal',
+  ariaLabel,
   value,
   onChange,
+  placeholder = 'Pilih tanggal',
+  allowClear = false,
+  compact = false,
   showShortcuts = true,
   disabled = false,
   error,
@@ -72,8 +81,15 @@ export function DatePickerField({
 
   const monthGrid = useMemo(() => getCalendarMonthGrid(viewDate), [viewDate]);
 
+  const hasValue = Boolean(value);
   const isTodaySelected = value === today;
   const isYesterdaySelected = value === yesterday;
+
+  const formattedTriggerText = hasValue
+    ? compact
+      ? `${formatShortDate(value)} ${value.slice(0, 4)}`
+      : formatDisplayDate(value)
+    : placeholder;
 
   const handleSelectDate = (dateStr: string) => {
     onChange(dateStr);
@@ -83,90 +99,119 @@ export function DatePickerField({
   return (
     <div className={['w-full', containerClassName].filter(Boolean).join(' ')}>
       {/* Label + Pintasan 1-Tap Hari Ini & Kemarin */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-        {label && (
-          <label
-            htmlFor={fieldId}
-            className="text-sm font-medium text-secondary"
-          >
-            {label}
-          </label>
-        )}
+      {(label || showShortcuts) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          {label && (
+            <label
+              htmlFor={fieldId}
+              className="text-sm font-medium text-secondary"
+            >
+              {label}
+            </label>
+          )}
 
-        {showShortcuts && (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange(today)}
-              className={[
-                'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer disabled:opacity-50',
-                isTodaySelected
-                  ? 'bg-accent-soft text-accent border-accent'
-                  : 'bg-surface-elevated text-secondary border-border-subtle hover:border-border-strong hover:text-primary',
-              ].join(' ')}
-            >
-              Hari ini
-            </button>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange(yesterday)}
-              className={[
-                'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer disabled:opacity-50',
-                isYesterdaySelected
-                  ? 'bg-accent-soft text-accent border-accent'
-                  : 'bg-surface-elevated text-secondary border-border-subtle hover:border-border-strong hover:text-primary',
-              ].join(' ')}
-            >
-              Kemarin
-            </button>
-          </div>
-        )}
-      </div>
+          {showShortcuts && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(today)}
+                className={[
+                  'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer disabled:opacity-50',
+                  isTodaySelected
+                    ? 'bg-accent-soft text-accent border-accent'
+                    : 'bg-surface-elevated text-secondary border-border-subtle hover:border-border-strong hover:text-primary',
+                ].join(' ')}
+              >
+                Hari ini
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(yesterday)}
+                className={[
+                  'px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer disabled:opacity-50',
+                  isYesterdaySelected
+                    ? 'bg-accent-soft text-accent border-accent'
+                    : 'bg-surface-elevated text-secondary border-border-subtle hover:border-border-strong hover:text-primary',
+                ].join(' ')}
+              >
+                Kemarin
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Trigger Button bertema Narauang */}
-      <button
-        id={fieldId}
-        type="button"
-        disabled={disabled}
-        onClick={() => setIsOpen(true)}
-        aria-haspopup="dialog"
-        aria-expanded={isOpen}
-        className={[
-          'w-full h-11 px-3.5 rounded-xl border-[length:var(--card-border-width)] bg-input-bg flex items-center justify-between gap-2 text-left transition-all cursor-pointer',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
-          'disabled:bg-surface-elevated disabled:opacity-60 disabled:cursor-not-allowed',
-          error
-            ? 'border-expense text-expense'
-            : 'border-border-subtle hover:border-border-strong text-primary',
-        ].join(' ')}
-      >
-        <span className="flex items-center gap-2.5 min-w-0">
-          <CalendarDays
-            className="h-4 w-4 text-accent shrink-0"
-            aria-hidden="true"
-          />
-          <span className="text-sm font-semibold font-numeric truncate">
-            {formatDisplayDate(value || today)}
+      <div className="relative flex items-center">
+        <button
+          id={fieldId}
+          type="button"
+          disabled={disabled}
+          onClick={() => setIsOpen(true)}
+          aria-label={!label ? (ariaLabel ?? placeholder) : undefined}
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          className={[
+            'w-full rounded-xl border-[length:var(--card-border-width)] bg-input-bg flex items-center justify-between gap-2 text-left transition-all cursor-pointer',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'disabled:bg-surface-elevated disabled:opacity-60 disabled:cursor-not-allowed',
+            compact ? 'h-11 px-3' : 'h-11 px-3.5',
+            allowClear && hasValue ? 'pr-9' : '',
+            error
+              ? 'border-expense text-expense'
+              : 'border-border-subtle hover:border-border-strong text-primary',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <CalendarDays
+              className="h-4 w-4 text-accent shrink-0"
+              aria-hidden="true"
+            />
+            <span
+              className={[
+                'font-numeric truncate',
+                compact ? 'text-xs' : 'text-sm',
+                hasValue ? 'font-semibold text-primary' : 'font-medium text-muted',
+              ].join(' ')}
+            >
+              {formattedTriggerText}
+            </span>
+            {!compact && isTodaySelected && (
+              <span className="text-[11px] font-medium text-accent shrink-0">
+                · Hari ini
+              </span>
+            )}
+            {!compact && isYesterdaySelected && (
+              <span className="text-[11px] font-medium text-muted shrink-0">
+                · Kemarin
+              </span>
+            )}
           </span>
-          {isTodaySelected && (
-            <span className="text-[11px] font-medium text-accent shrink-0">
-              · Hari ini
-            </span>
-          )}
-          {isYesterdaySelected && (
-            <span className="text-[11px] font-medium text-muted shrink-0">
-              · Kemarin
-            </span>
-          )}
-        </span>
 
-        <ChevronDown
-          className="h-4 w-4 text-muted shrink-0"
-          aria-hidden="true"
-        />
-      </button>
+          {!(allowClear && hasValue) && (
+            <ChevronDown
+              className="h-4 w-4 text-muted shrink-0"
+              aria-hidden="true"
+            />
+          )}
+        </button>
+
+        {allowClear && hasValue && !disabled && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label={`Hapus ${ariaLabel ?? label ?? 'tanggal'}`}
+            title="Hapus tanggal"
+            className="absolute right-2 w-6 h-6 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-surface-elevated transition-colors cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
       {error && <p className="text-xs font-medium text-expense mt-1">{error}</p>}
 
@@ -308,13 +353,24 @@ export function DatePickerField({
                         </Button>
                       </div>
 
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setIsOpen(false)}
-                      >
-                        Tutup
-                      </Button>
+                      <div className="flex items-center gap-1.5">
+                        {allowClear && hasValue && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleSelectDate('')}
+                          >
+                            Hapus
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setIsOpen(false)}
+                        >
+                          Tutup
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </motion.div>

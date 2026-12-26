@@ -1,5 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Badge, Button, Select } from '../../components/ui';
+import {
+  Badge,
+  Button,
+  CustomSelect,
+  type CustomSelectOption,
+} from '../../components/ui';
 import { formatExchangeRate } from '../../lib/currency';
 import {
   addDays,
@@ -53,6 +58,22 @@ export function AnalyticsFilterBar({
     filter.currency === 'COMBINED_IDR'
       ? wallets
       : wallets.filter((w) => w.currency === filter.currency);
+
+  const walletOptions: CustomSelectOption[] = [
+    {
+      value: 'ALL',
+      label: 'Semua Dompet',
+      icon: 'wallet-cards',
+      color: '#0E7C52',
+    },
+    ...compatibleWallets.map((w) => ({
+      value: w.id,
+      label: w.name,
+      badge: w.is_archived ? `${w.currency} · Arsip` : w.currency,
+      icon: w.icon,
+      color: w.color,
+    })),
+  ];
 
   const handleCurrencyChange = (nextCurrency: AnalyticsCurrencyFilter) => {
     let nextWalletId = filter.walletId;
@@ -158,24 +179,22 @@ export function AnalyticsFilterBar({
           </div>
         )}
 
-        {/* Dropdown Filter Dompet */}
-        <div className={compact ? 'min-w-[140px] flex-1 sm:flex-none' : 'min-w-[170px]'}>
-          <Select
-            aria-label="Filter dompet analitik"
+        {/* Dropdown Filter Dompet (CustomSelect) */}
+        <div
+          className={
+            compact ? 'min-w-[155px] flex-1 sm:flex-none' : 'min-w-[185px]'
+          }
+        >
+          <CustomSelect
+            ariaLabel="Filter dompet analitik"
+            sheetTitle="Filter Dompet Analitik"
             selectSize="sm"
             value={filter.walletId}
-            onChange={(e) =>
-              onChange({ ...filter, walletId: e.target.value })
+            onChange={(nextWalletId) =>
+              onChange({ ...filter, walletId: nextWalletId })
             }
-          >
-            <option value="ALL">Semua Dompet</option>
-            {compatibleWallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} ({w.currency})
-                {w.is_archived ? ' · Arsip' : ''}
-              </option>
-            ))}
-          </Select>
+            options={walletOptions}
+          />
         </div>
 
         {filter.currency === 'COMBINED_IDR' && !compact && (

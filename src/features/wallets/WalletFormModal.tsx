@@ -5,10 +5,10 @@ import {
   Button,
   CategoryIcon,
   CurrencyInput,
+  CustomSelect,
   Input,
   Modal,
-  Select,
-  type SelectOption,
+  type CustomSelectOption,
 } from '../../components/ui';
 import { WALLET_PRESETS, type WalletPreset } from '../../lib/walletPresets';
 import type {
@@ -31,12 +31,17 @@ export interface WalletFormModalProps {
   onSubmit: (payload: WalletFormSubmitPayload) => Promise<void>;
 }
 
-const WALLET_TYPE_OPTIONS: SelectOption[] = [
-  { value: 'cash', label: 'Tunai (Cash)' },
-  { value: 'bank', label: 'Rekening Bank' },
-  { value: 'ewallet', label: 'E-Wallet' },
-  { value: 'investment', label: 'Investasi' },
-  { value: 'other', label: 'Lainnya' },
+const WALLET_TYPE_OPTIONS: CustomSelectOption[] = [
+  { value: 'cash', label: 'Tunai (Cash)', icon: 'banknote', color: '#10B981' },
+  { value: 'bank', label: 'Rekening Bank', icon: 'landmark', color: '#2563EB' },
+  { value: 'ewallet', label: 'E-Wallet', icon: 'smartphone', color: '#0EA5E9' },
+  {
+    value: 'investment',
+    label: 'Investasi',
+    icon: 'trending-up',
+    color: '#8B5CF6',
+  },
+  { value: 'other', label: 'Lainnya', icon: 'wallet', color: '#64748B' },
 ];
 
 export const WALLET_TYPE_LABELS: Record<WalletType, string> = {
@@ -343,11 +348,13 @@ export function WalletFormModal({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Select
+          <CustomSelect
             label="Jenis Dompet"
+            sheetTitle="Pilih Jenis Dompet"
             value={type}
-            onChange={(e) => setType(e.target.value as WalletType)}
+            onChange={(nextVal) => setType(nextVal as WalletType)}
             options={WALLET_TYPE_OPTIONS}
+            searchable={false}
           />
 
           <CurrencyInput

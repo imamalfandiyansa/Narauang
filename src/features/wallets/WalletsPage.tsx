@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -20,9 +20,11 @@ import {
 } from '../../components/ui';
 import { formatIDR, formatUSD } from '../../lib/currency';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
+import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import { evaluateAndSyncGamification } from '../../services/gamificationService';
 import type { Wallet } from '../../types';
+import { useAuth } from '../auth/AuthContext';
 import {
   WalletFormModal,
   type WalletFormSubmitPayload,
@@ -31,10 +33,14 @@ import { WalletVisualCard } from './WalletVisualCard';
 
 export function WalletsPage() {
   const repository = useRepository();
+  const { user } = useAuth();
   const { showToast, showBadgeToast } = useToast();
 
-  const [wallets, setWallets] = useState<Wallet[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
+  const initialCached = getPageCache<Wallet[]>(cacheScope, 'wallets');
+
+  const [wallets, setWallets] = useState<Wallet[]>(() => initialCached ?? []);
+  const [isLoading, setIsLoading] = useState(!initialCached);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [showArchived, setShowArchived] = useState(false);
@@ -45,23 +51,32 @@ export function WalletsPage() {
   );
   const [isActionLoading, setIsActionLoading] = useState(false);
 
-  const loadWallets = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const data = await repository.wallets.getAll(true);
-      setWallets(data);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat daftar dompet.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repository]);
+  const hasLoadedOnceRef = useRef(Boolean(initialCached));
+
+  const loadWallets = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent && !hasLoadedOnceRef.current) {
+        setIsLoading(true);
+      }
+      setErrorMessage(null);
+      try {
+        const data = await repository.wallets.getAll(true);
+        setWallets(data);
+        hasLoadedOnceRef.current = true;
+        setPageCache<Wallet[]>(cacheScope, 'wallets', data);
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat daftar dompet.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [repository, cacheScope],
+  );
 
   useEffect(() => {
-    void loadWallets();
+    void loadWallets({ silent: hasLoadedOnceRef.current });
   }, [loadWallets]);
 
   useEffect(() => {
@@ -71,7 +86,7 @@ export function WalletsPage() {
         domain === 'wallets' ||
         domain === 'all'
       ) {
-        void loadWallets();
+        void loadWallets({ silent: true });
       }
     });
   }, [loadWallets]);

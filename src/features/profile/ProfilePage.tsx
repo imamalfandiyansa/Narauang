@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { motion } from 'framer-motion';
 import { useSearchParams } from 'react-router-dom';
 import {
   Award,
+  Camera,
   Flame,
   PieChart,
   Save,
@@ -20,6 +28,7 @@ import {
 } from '../../components/ui';
 import { emitDataChanged, subscribeDataChanged } from '../../lib/dataEvents';
 import { addDays, formatShortDate, getTodayDateString } from '../../lib/date';
+import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import {
   fetchGamificationOverview,
@@ -30,50 +39,79 @@ import { AnalyticsSection } from '../analytics/AnalyticsSection';
 import { useAuth } from '../auth/AuthContext';
 import { BadgeGrid } from '../gamification/BadgeGrid';
 import { StreakCard } from '../gamification/StreakCard';
+import { AvatarPickerModal } from './AvatarPickerModal';
 
 type ProfileTab = 'overview' | 'analytics';
 
 export function ProfilePage() {
   const repository = useRepository();
-  const { user, mode, updateDisplayName } = useAuth();
+  const {
+    user,
+    mode,
+    googleAvatarUrl,
+    hasCustomAvatar,
+    updateDisplayName,
+    updateAvatar,
+  } = useAuth();
   const { showToast, showBadgeToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeTab: ProfileTab =
     searchParams.get('tab') === 'analytics' ? 'analytics' : 'overview';
 
-  // State Identitas & Nickname
+  // State Identitas, Avatar & Nickname
   const [nicknameInput, setNicknameInput] = useState(user?.displayName ?? '');
   const [nicknameError, setNicknameError] = useState<string | null>(null);
   const [isSavingNickname, setIsSavingNickname] = useState(false);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
 
   // State Gamifikasi / Pencapaian
-  const [overview, setOverview] = useState<GamificationOverview | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
+  const initialCachedOverview = getPageCache<GamificationOverview>(
+    cacheScope,
+    'profile:gamification',
+  );
+  const [overview, setOverview] = useState<GamificationOverview | null>(
+    () => initialCachedOverview ?? null,
+  );
+  const [isLoading, setIsLoading] = useState(!initialCachedOverview);
   const [isMarkingNoSpend, setIsMarkingNoSpend] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const hasLoadedOnceRef = useRef(Boolean(initialCachedOverview));
 
   useEffect(() => {
     setNicknameInput(user?.displayName ?? '');
   }, [user?.displayName]);
 
-  const loadGamification = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const data = await fetchGamificationOverview(repository);
-      setOverview(data);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat data pencapaian.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repository]);
+  const loadGamification = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent && !hasLoadedOnceRef.current) {
+        setIsLoading(true);
+      }
+      setErrorMessage(null);
+      try {
+        const data = await fetchGamificationOverview(repository);
+        setOverview(data);
+        hasLoadedOnceRef.current = true;
+        setPageCache<GamificationOverview>(
+          cacheScope,
+          'profile:gamification',
+          data,
+        );
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat data pencapaian.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [repository, cacheScope],
+  );
 
   useEffect(() => {
-    void loadGamification();
+    void loadGamification({ silent: hasLoadedOnceRef.current });
   }, [loadGamification]);
 
   useEffect(() => {
@@ -85,7 +123,7 @@ export function ProfilePage() {
         domain === 'preferences' ||
         domain === 'all'
       ) {
-        void loadGamification();
+        void loadGamification({ silent: true });
       }
     });
   }, [loadGamification]);
@@ -96,6 +134,18 @@ export function ProfilePage() {
     } else {
       setSearchParams({}, { replace: true });
     }
+  };
+
+  const handleSaveAvatar = async (nextAvatarUrl: string | null) => {
+    await updateAvatar(nextAvatarUrl);
+    showToast({
+      title: 'Foto profil diperbarui',
+      description:
+        nextAvatarUrl === null && mode === 'supabase'
+          ? 'Foto profil dikembalikan ke foto bawaan Google.'
+          : 'Foto profil baru langsung diterapkan di seluruh tampilan.',
+      variant: 'success',
+    });
   };
 
   const handleSaveNickname = async (event: FormEvent<HTMLFormElement>) => {
@@ -229,21 +279,43 @@ export function ProfilePage() {
         )}
       </div>
 
-      {/* Kartu Identitas Pengguna + Form Ubah Nickname */}
+      {/* Kartu Identitas Pengguna + Ubah Foto Profil & Nickname */}
       <Card variant="default">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={user.displayName}
-                className="w-14 h-14 rounded-2xl object-cover border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] shrink-0"
-              />
-            ) : (
-              <div className="w-14 h-14 rounded-2xl bg-accent text-on-accent border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] flex items-center justify-center text-lg font-extrabold shrink-0">
-                {initials}
-              </div>
-            )}
+          <div className="flex items-center gap-4 min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsAvatarModalOpen(true)}
+              aria-label="Ubah foto profil"
+              title="Ubah foto profil"
+              className="group relative w-16 h-16 rounded-2xl border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)] overflow-visible shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span className="block w-full h-full rounded-[14px] overflow-hidden bg-accent text-on-accent flex items-center justify-center">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.displayName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-lg font-extrabold">{initials}</span>
+                )}
+              </span>
+
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 rounded-[14px] bg-overlay opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-on-hero"
+              >
+                <Camera className="h-5 w-5" />
+              </span>
+
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-surface text-primary border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)] flex items-center justify-center group-hover:bg-accent group-hover:text-on-accent transition-colors"
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </span>
+            </button>
 
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -259,6 +331,14 @@ export function ProfilePage() {
                   ? 'Sesi lokal browser (demo@narauang.app)'
                   : user?.email}
               </p>
+              <button
+                type="button"
+                onClick={() => setIsAvatarModalOpen(true)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline mt-1 cursor-pointer"
+              >
+                <Camera className="h-3 w-3" aria-hidden="true" />
+                Ubah Foto Profil
+              </button>
             </div>
           </div>
 
@@ -512,6 +592,17 @@ export function ProfilePage() {
           </section>
         </>
       )}
+      {/* Modal Ubah Foto Profil */}
+      <AvatarPickerModal
+        isOpen={isAvatarModalOpen}
+        onClose={() => setIsAvatarModalOpen(false)}
+        currentAvatarUrl={user?.avatarUrl ?? null}
+        googleAvatarUrl={googleAvatarUrl}
+        hasCustomAvatar={hasCustomAvatar}
+        displayName={user?.displayName ?? 'Pengguna Narauang'}
+        mode={mode}
+        onSave={handleSaveAvatar}
+      />
     </div>
   );
 }

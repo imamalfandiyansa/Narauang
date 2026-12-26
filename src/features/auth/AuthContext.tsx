@@ -8,18 +8,23 @@ import {
   type ReactNode,
 } from 'react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { clearPageCache } from '../../lib/pageCache';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { AuthContextValue, AuthMode, AuthUser } from '../../types';
 
 const DEMO_AUTH_STORAGE_KEY = 'narauang_auth_mode_v1';
 const DEMO_NICKNAME_STORAGE_KEY = 'narauang_demo_nickname_v1';
+const DEMO_AVATAR_STORAGE_KEY = 'narauang_demo_avatar_v1';
 const DEFAULT_DEMO_NICKNAME = 'Pengguna Demo';
 
 export interface ExtendedAuthContextValue extends AuthContextValue {
   authError: string | null;
   clearAuthError: () => void;
   isSupabaseConfigured: boolean;
+  googleAvatarUrl: string | null;
+  hasCustomAvatar: boolean;
   updateDisplayName: (nextNickname: string) => Promise<void>;
+  updateAvatar: (nextAvatarUrl: string | null) => Promise<void>;
 }
 
 const AuthContext = createContext<ExtendedAuthContextValue | undefined>(
@@ -48,17 +53,49 @@ function writeDemoNickname(nickname: string): void {
   }
 }
 
+function readDemoAvatar(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const saved = window.localStorage.getItem(DEMO_AVATAR_STORAGE_KEY);
+    if (saved && saved.trim()) {
+      return saved.trim();
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return null;
+}
+
+function writeDemoAvatar(avatarUrl: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (avatarUrl && avatarUrl.trim()) {
+      window.localStorage.setItem(DEMO_AVATAR_STORAGE_KEY, avatarUrl.trim());
+    } else {
+      window.localStorage.removeItem(DEMO_AVATAR_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+interface MappedSupabaseProfile {
+  user: AuthUser;
+  googleAvatarUrl: string | null;
+  hasCustomAvatar: boolean;
+}
+
 function buildDemoUser(): AuthUser {
   return {
     id: 'demo-user-local',
     email: 'demo@narauang.app',
     displayName: readDemoNickname(),
-    avatarUrl: null,
+    avatarUrl: readDemoAvatar(),
     mode: 'demo',
   };
 }
 
-function mapSupabaseUser(sbUser: SupabaseUser): AuthUser {
+function mapSupabaseProfile(sbUser: SupabaseUser): MappedSupabaseProfile {
   const metadata = sbUser.user_metadata ?? {};
   const displayName =
     (typeof metadata.display_name === 'string' &&
@@ -68,18 +105,40 @@ function mapSupabaseUser(sbUser: SupabaseUser): AuthUser {
     sbUser.email?.split('@')[0] ||
     'Pengguna Narauang';
 
-  const avatarUrl =
+  const customAvatarUrl =
+    typeof metadata.custom_avatar_url === 'string' &&
+    metadata.custom_avatar_url.trim()
+      ? metadata.custom_avatar_url.trim()
+      : null;
+
+  const googleAvatarUrl =
     (typeof metadata.avatar_url === 'string' && metadata.avatar_url) ||
     (typeof metadata.picture === 'string' && metadata.picture) ||
     null;
 
   return {
-    id: sbUser.id,
-    email: sbUser.email ?? '',
-    displayName,
-    avatarUrl,
-    mode: 'supabase',
+    user: {
+      id: sbUser.id,
+      email: sbUser.email ?? '',
+      displayName,
+      avatarUrl: customAvatarUrl ?? googleAvatarUrl,
+      mode: 'supabase',
+    },
+    googleAvatarUrl,
+    hasCustomAvatar: Boolean(customAvatarUrl),
   };
+}
+
+function areAuthUsersEqual(a: AuthUser | null, b: AuthUser | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.id === b.id &&
+    a.email === b.email &&
+    a.displayName === b.displayName &&
+    a.avatarUrl === b.avatarUrl &&
+    a.mode === b.mode
+  );
 }
 
 function readDemoFlag(): boolean {
@@ -106,9 +165,27 @@ function writeDemoFlag(enabled: boolean) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [googleAvatarUrl, setGoogleAvatarUrl] = useState<string | null>(null);
+  const [hasCustomAvatar, setHasCustomAvatar] = useState<boolean>(false);
   const [mode, setMode] = useState<AuthMode | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  const applySupabaseUser = useCallback((sbUser: SupabaseUser) => {
+    const mapped = mapSupabaseProfile(sbUser);
+    setUser((prev) => (areAuthUsersEqual(prev, mapped.user) ? prev : mapped.user));
+    setGoogleAvatarUrl(mapped.googleAvatarUrl);
+    setHasCustomAvatar(mapped.hasCustomAvatar);
+    setMode('supabase');
+  }, []);
+
+  const applyDemoUser = useCallback(() => {
+    const demoUser = buildDemoUser();
+    setUser((prev) => (areAuthUsersEqual(prev, demoUser) ? prev : demoUser));
+    setGoogleAvatarUrl(null);
+    setHasCustomAvatar(Boolean(demoUser.avatarUrl));
+    setMode('demo');
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -117,8 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!supabase) {
         if (readDemoFlag()) {
           if (isMounted) {
-            setUser(buildDemoUser());
-            setMode('demo');
+            applyDemoUser();
           }
         }
         if (isMounted) {
@@ -141,20 +217,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (session?.user) {
           writeDemoFlag(false);
-          setUser(mapSupabaseUser(session.user));
-          setMode('supabase');
+          applySupabaseUser(session.user);
         } else if (readDemoFlag()) {
-          setUser(buildDemoUser());
-          setMode('demo');
+          applyDemoUser();
         } else {
           setUser(null);
+          setGoogleAvatarUrl(null);
+          setHasCustomAvatar(false);
           setMode(null);
         }
       } catch {
         if (!isMounted) return;
         if (readDemoFlag()) {
-          setUser(buildDemoUser());
-          setMode('demo');
+          applyDemoUser();
         }
       } finally {
         if (isMounted) {
@@ -179,11 +254,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session?.user) {
         writeDemoFlag(false);
         setAuthError(null);
-        setUser(mapSupabaseUser(session.user));
-        setMode('supabase');
+        applySupabaseUser(session.user);
         setIsLoading(false);
       } else if (!readDemoFlag()) {
         setUser(null);
+        setGoogleAvatarUrl(null);
+        setHasCustomAvatar(false);
         setMode(null);
         setIsLoading(false);
       }
@@ -193,7 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isMounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [applyDemoUser, applySupabaseUser]);
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
@@ -219,14 +295,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const enterDemoMode = useCallback(() => {
     setAuthError(null);
+    clearPageCache();
     writeDemoFlag(true);
-    setUser(buildDemoUser());
-    setMode('demo');
+    applyDemoUser();
     setIsLoading(false);
-  }, []);
+  }, [applyDemoUser]);
 
   const signOut = useCallback(async () => {
     setAuthError(null);
+    clearPageCache();
     writeDemoFlag(false);
 
     if (mode === 'supabase' && supabase) {
@@ -237,6 +314,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setUser(null);
+    setGoogleAvatarUrl(null);
+    setHasCustomAvatar(false);
     setMode(null);
   }, [mode]);
 
@@ -264,7 +343,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(error.message);
         }
         if (data.user) {
-          setUser(mapSupabaseUser(data.user));
+          applySupabaseUser(data.user);
         } else {
           setUser((prev) => (prev ? { ...prev, displayName: trimmed } : prev));
         }
@@ -273,7 +352,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       throw new Error('Sesi autentikasi tidak ditemukan.');
     },
-    [mode],
+    [mode, applySupabaseUser],
+  );
+
+  const updateAvatar = useCallback(
+    async (nextAvatarUrl: string | null) => {
+      const normalized =
+        nextAvatarUrl && nextAvatarUrl.trim() ? nextAvatarUrl.trim() : null;
+
+      if (mode === 'demo') {
+        writeDemoAvatar(normalized);
+        setHasCustomAvatar(Boolean(normalized));
+        setUser((prev) => (prev ? { ...prev, avatarUrl: normalized } : prev));
+        return;
+      }
+
+      if (mode === 'supabase' && supabase) {
+        const { data, error } = await supabase.auth.updateUser({
+          data: { custom_avatar_url: normalized },
+        });
+        if (error) {
+          throw new Error(error.message);
+        }
+        if (data.user) {
+          applySupabaseUser(data.user);
+        } else {
+          setHasCustomAvatar(Boolean(normalized));
+          setUser((prev) =>
+            prev
+              ? { ...prev, avatarUrl: normalized ?? googleAvatarUrl }
+              : prev,
+          );
+        }
+        return;
+      }
+
+      throw new Error('Sesi autentikasi tidak ditemukan.');
+    },
+    [mode, applySupabaseUser, googleAvatarUrl],
   );
 
   const clearAuthError = useCallback(() => {
@@ -292,7 +408,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authError,
       clearAuthError,
       isSupabaseConfigured,
+      googleAvatarUrl,
+      hasCustomAvatar,
       updateDisplayName,
+      updateAvatar,
     }),
     [
       user,
@@ -303,7 +422,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       authError,
       clearAuthError,
+      googleAvatarUrl,
+      hasCustomAvatar,
       updateDisplayName,
+      updateAvatar,
     ],
   );
 

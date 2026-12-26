@@ -11,7 +11,9 @@ export class DemoPreferencesRepo implements IPreferencesRepository {
     const db = loadDemoDatabase();
     return {
       ...db.preferences,
-      home_widgets: normalizeHomeWidgets(db.preferences.home_widgets),
+      home_widgets: normalizeHomeWidgets(db.preferences.home_widgets, {
+        hasCustomizedHome: db.preferences.has_customized_home,
+      }),
     };
   }
 
@@ -37,8 +39,11 @@ export class DemoPreferencesRepo implements IPreferencesRepository {
       has_customized_home:
         dto.has_customized_home ?? existing.has_customized_home,
       home_widgets: dto.home_widgets
-        ? normalizeHomeWidgets(dto.home_widgets)
-        : normalizeHomeWidgets(existing.home_widgets),
+        ? normalizeHomeWidgets(dto.home_widgets, { hasCustomizedHome: true })
+        : normalizeHomeWidgets(existing.home_widgets, {
+            hasCustomizedHome:
+              dto.has_customized_home ?? existing.has_customized_home,
+          }),
       updated_at: new Date().toISOString(),
     };
 

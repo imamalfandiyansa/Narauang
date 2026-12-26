@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -21,8 +21,10 @@ import {
   SPRING_SNAPPY,
 } from '../../components/ui';
 import { emitDataChanged } from '../../lib/dataEvents';
+import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import type { Category, CategoryType, CategoryWithChildren } from '../../types';
+import { useAuth } from '../auth/AuthContext';
 import {
   CategoryFormModal,
   type CategoryFormSubmitPayload,
@@ -36,10 +38,16 @@ interface DeleteTarget {
 
 export function CategoriesPage() {
   const repository = useRepository();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
+  const initialCached = getPageCache<Category[]>(cacheScope, 'categories');
+
+  const [categories, setCategories] = useState<Category[]>(
+    () => initialCached ?? [],
+  );
+  const [isLoading, setIsLoading] = useState(!initialCached);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -54,23 +62,32 @@ export function CategoriesPage() {
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadCategories = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const data = await repository.categories.getAll();
-      setCategories(data);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat daftar kategori.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repository]);
+  const hasLoadedOnceRef = useRef(Boolean(initialCached));
+
+  const loadCategories = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent && !hasLoadedOnceRef.current) {
+        setIsLoading(true);
+      }
+      setErrorMessage(null);
+      try {
+        const data = await repository.categories.getAll();
+        setCategories(data);
+        hasLoadedOnceRef.current = true;
+        setPageCache<Category[]>(cacheScope, 'categories', data);
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat daftar kategori.',
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [repository, cacheScope],
+  );
 
   useEffect(() => {
-    void loadCategories();
+    void loadCategories({ silent: hasLoadedOnceRef.current });
   }, [loadCategories]);
 
   const parentCategories = useMemo(
