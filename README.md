@@ -11,7 +11,7 @@ Ingin langsung mencoba tanpa login? Klik **Coba Mode Demo** di halaman masuk (da
 
 | Light Mode (Warm Sage) | Dark Mode (Charcoal-Emerald) |
 | :---: | :---: |
-| [docs/screenshots/desktop-light.png] | [docs/screenshots/desktop-dark.png] |
+| <img src="docs/screenshots/desktop-light.png" alt="Light Mode" /> | <img src="docs/screenshots/desktop-dark.png" alt="Dark Mode" /> |
 
 ### Mobile / PWA
 
