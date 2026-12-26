@@ -17,7 +17,7 @@ Ingin langsung mencoba tanpa login? Klik **Coba Mode Demo** di halaman masuk (da
 
 | Dashboard Mobile | Catat Transaksi & Custom Picker |
 | :---: | :---: |
-| [docs/screenshots/mobile-home.png] | [docs/screenshots/mobile-transaction.png] |
+| <img src="docs/screenshots/mobile-home.png" width="260" alt="Dashboard Mobile" /> | <img src="docs/screenshots/mobile-transaction.png" width="260" alt="Catat Transaksi Mobile" /> |
 
 ## Fitur
 
