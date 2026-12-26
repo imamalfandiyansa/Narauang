@@ -14,7 +14,6 @@ import {
   Settings,
   Sun,
   Tags,
-  User,
   Wallet,
 } from 'lucide-react';
 import { Badge, Button, Drawer, SPRING_SNAPPY } from '../../components/ui';
@@ -39,12 +38,6 @@ const DRAWER_MENU_ITEMS = [
     label: 'Kategori',
     description: 'Kategori induk, sub-kategori & rincian',
     icon: Tags,
-  },
-  {
-    to: '/profile',
-    label: 'Profil',
-    description: 'Nickname, analitik, streak, XP & badge',
-    icon: User,
   },
   {
     to: '/settings',

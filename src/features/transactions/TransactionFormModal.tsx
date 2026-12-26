@@ -4,8 +4,8 @@ import { useToast } from '../../app/ToastProvider';
 import {
   Badge,
   Button,
-  CategoryIcon,
   CurrencyInput,
+  DatePickerField,
   Input,
   Modal,
   Select,
@@ -37,6 +37,7 @@ import type {
   TransactionType,
   Wallet,
 } from '../../types';
+import { CategoryPickerField } from './CategoryPickerField';
 
 export interface TransactionFormModalProps {
   isOpen: boolean;
@@ -240,30 +241,6 @@ export function TransactionFormModal({
     activeTransferRate,
     hasManualDestAmount,
   ]);
-
-  const groupedCategories = useMemo(() => {
-    if (type === 'transfer') return [];
-    const parents = categories.filter(
-      (c) => c.parent_id === null && c.type === type,
-    );
-    const childrenMap = new Map<string, Category[]>();
-    for (const cat of categories) {
-      if (cat.parent_id !== null && cat.type === type) {
-        const list = childrenMap.get(cat.parent_id) ?? [];
-        list.push(cat);
-        childrenMap.set(cat.parent_id, list);
-      }
-    }
-    return parents.map((parent) => ({
-      parent,
-      children: childrenMap.get(parent.id) ?? [],
-    }));
-  }, [categories, type]);
-
-  const selectedCategory = useMemo(
-    () => categories.find((c) => c.id === categoryId) ?? null,
-    [categories, categoryId],
-  );
 
   const impliedExchangeRateLabel = useMemo(() => {
     if (!isCrossCurrencyTransfer || !sourceWallet || !destinationWallet) {
@@ -643,7 +620,6 @@ export function TransactionFormModal({
                   value={amount}
                   onValueChange={setAmount}
                   required
-                  autoFocus
                 />
 
                 {type === 'transfer' &&
@@ -713,45 +689,24 @@ export function TransactionFormModal({
                   )}
               </div>
 
-              {/* Kategori (khusus Pemasukan & Pengeluaran) */}
+              {/* Custom Category Picker (khusus Pemasukan & Pengeluaran) */}
               {type !== 'transfer' && (
-                <div className="flex items-end gap-2.5">
-                  <div className="pb-0.5 shrink-0">
-                    <CategoryIcon
-                      iconName={selectedCategory?.icon ?? 'tag'}
-                      color={selectedCategory?.color ?? '#647A6F'}
-                      size="md"
-                    />
-                  </div>
-                  <Select
-                    label="Kategori"
-                    value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                  >
-                    <option value="">— Tanpa Kategori —</option>
-                    {groupedCategories.map(({ parent, children }) => (
-                      <optgroup key={parent.id} label={parent.name}>
-                        <option value={parent.id}>{parent.name} (Induk)</option>
-                        {children.map((child) => (
-                          <option key={child.id} value={child.id}>
-                            ↳ {child.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </Select>
-                </div>
+                <CategoryPickerField
+                  label="Kategori"
+                  type={type}
+                  categories={categories}
+                  value={categoryId}
+                  onChange={setCategoryId}
+                />
               )}
 
-              {/* Tanggal & Catatan */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
+              {/* Custom Date Picker (dengan pintasan Hari ini & Kemarin) + Catatan */}
+              <div className="space-y-3">
+                <DatePickerField
                   label="Tanggal"
-                  type="date"
                   value={transactionDate}
-                  onChange={(e) => setTransactionDate(e.target.value)}
-                  required
-                  className="font-numeric"
+                  onChange={setTransactionDate}
+                  showShortcuts
                 />
 
                 <Input

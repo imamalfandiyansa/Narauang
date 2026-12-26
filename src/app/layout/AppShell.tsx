@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Settings, Wallet } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import { PageTransition } from '../../components/ui';
 import { useAuth } from '../../features/auth/AuthContext';
 import { TransactionFormModal } from '../../features/transactions/TransactionFormModal';
@@ -77,47 +77,30 @@ export function AppShell() {
           )}
         </NavLink>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <NavLink
-            to="/settings"
-            aria-label="Pengaturan"
-            className={({ isActive }) =>
-              [
-                'w-9 h-9 rounded-full border-[1.5px] flex items-center justify-center transition-all',
-                isActive
-                  ? 'bg-accent-soft text-accent border-border-strong shadow-[var(--shadow-neo)]'
-                  : 'bg-surface-elevated text-secondary border-border-subtle hover:border-border-strong hover:text-primary',
-              ].join(' ')
-            }
-          >
-            <Settings className="h-4 w-4" aria-hidden="true" />
-          </NavLink>
-
-          <NavLink
-            to="/profile"
-            aria-label="Profil dan Pencapaian"
-            className={({ isActive }) =>
-              [
-                'w-9 h-9 rounded-full border-[1.5px] overflow-hidden flex items-center justify-center transition-all',
-                isActive
-                  ? 'border-border-strong shadow-[var(--shadow-neo)] ring-2 ring-accent/40'
-                  : 'border-border-strong bg-surface',
-              ].join(' ')
-            }
-          >
-            {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt={user.displayName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="w-full h-full bg-accent-soft text-accent flex items-center justify-center text-xs font-extrabold">
-                {initials}
-              </span>
-            )}
-          </NavLink>
-        </div>
+        <NavLink
+          to="/profile"
+          aria-label="Profil dan Pencapaian"
+          className={({ isActive }) =>
+            [
+              'w-9 h-9 rounded-full border-[length:var(--card-border-width)] overflow-hidden flex items-center justify-center transition-all shrink-0',
+              isActive
+                ? 'border-accent shadow-[var(--shadow-neo)] ring-2 ring-accent/35'
+                : 'border-border-strong bg-surface',
+            ].join(' ')
+          }
+        >
+          {user?.avatarUrl ? (
+            <img
+              src={user.avatarUrl}
+              alt={user.displayName}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="w-full h-full bg-accent-soft text-accent flex items-center justify-center text-xs font-extrabold">
+              {initials}
+            </span>
+          )}
+        </NavLink>
       </header>
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-6 py-5 md:py-6 pb-24 md:pb-10 min-w-0">

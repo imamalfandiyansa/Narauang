@@ -56,7 +56,7 @@ export function DayTransactionsPanel({
           )}
         </div>
 
-        {onAddTransaction && (
+        {onAddTransaction && !isLoading && transactions.length > 0 && (
           <Button
             variant="secondary"
             size="sm"

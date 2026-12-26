@@ -26,6 +26,10 @@ export {
   sanitizeAndFormatCurrencyText,
   type CurrencyInputProps,
 } from './CurrencyInput';
+export {
+  DatePickerField,
+  type DatePickerFieldProps,
+} from './DatePickerField';
 export { Drawer, type DrawerProps } from './Drawer';
 export { Input, type InputProps } from './Input';
 export { Modal, type ModalProps, type ModalSize } from './Modal';

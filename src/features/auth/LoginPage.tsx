@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Moon, Sparkles, Sun, Wallet } from 'lucide-react';
+import { Compass, Moon, Sun, Wallet } from 'lucide-react';
 import { useTheme } from '../../app/ThemeProvider';
-import { Badge, Button, Card } from '../../components/ui';
+import { Button, Card, PageTransition } from '../../components/ui';
 import { useAuth } from './AuthContext';
 
 function GoogleLogo() {
@@ -52,6 +52,7 @@ export function LoginPage() {
         <Button
           variant="secondary"
           size="sm"
+          rounded="full"
           onClick={toggleTheme}
           leftIcon={
             resolvedTheme === 'dark' ? (
@@ -67,29 +68,19 @@ export function LoginPage() {
       </div>
 
       <main className="flex-1 flex items-center justify-center py-6">
-        <div className="w-full max-w-sm">
-          <Card variant="default" padding="md" className="sm:p-6">
-            <div className="text-center mb-6">
-              <div className="w-14 h-14 rounded-2xl bg-accent text-on-accent border-[1.5px] border-border-strong shadow-[var(--shadow-neo)] flex items-center justify-center mx-auto mb-4">
+        <PageTransition className="w-full max-w-sm">
+          <Card variant="default" padding="md" className="sm:p-7">
+            <div className="text-center mb-7">
+              <div className="w-14 h-14 rounded-2xl bg-accent text-on-accent border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)] flex items-center justify-center mx-auto mb-4">
                 <Wallet className="h-7 w-7" aria-hidden="true" />
               </div>
 
               <h1 className="text-2xl font-extrabold tracking-tight text-primary">
                 Narauang
               </h1>
-              <p className="text-sm text-secondary mt-1.5 leading-relaxed">
-                Catat keuangan harian tanpa ribet, dukung IDR &amp; USD.
+              <p className="text-sm text-secondary mt-2 leading-relaxed">
+                Catatan arus kas harian untuk Rupiah dan USD.
               </p>
-
-              <div className="flex items-center justify-center gap-1.5 mt-3">
-                <Badge variant="neutral" mono>
-                  IDR
-                </Badge>
-                <Badge variant="neutral" mono>
-                  USD
-                </Badge>
-                <Badge variant="accent">Dual-Currency</Badge>
-              </div>
             </div>
 
             {authError && (
@@ -127,14 +118,15 @@ export function LoginPage() {
                 size="lg"
                 rounded="full"
                 fullWidth
-                leftIcon={<Sparkles className="h-4 w-4" />}
+                leftIcon={<Compass className="h-4 w-4" />}
                 onClick={enterDemoMode}
               >
                 Coba Mode Demo
               </Button>
 
               <p className="text-xs text-muted text-center leading-relaxed pt-1">
-                Data contoh tersimpan lokal di browser, bisa direset kapan saja.
+                Mode demo tersimpan di perangkat ini dan bisa dibersihkan kapan
+                saja.
               </p>
             </div>
 
@@ -148,7 +140,7 @@ export function LoginPage() {
               </div>
             )}
           </Card>
-        </div>
+        </PageTransition>
       </main>
     </div>
   );

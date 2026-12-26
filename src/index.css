@@ -16,6 +16,7 @@
   --bg-surface-slot: #F4F8F6;
   --bg-input: #FFFFFF;
   --bg-calendar-header: #EEF6F2;
+  --bg-overlay: rgba(15, 36, 25, 0.48);
 
   /* Role-Based Tinted Card Surfaces (Light Mode) */
   --bg-surface-hero: radial-gradient(circle at 88% 14%, rgba(52, 211, 153, 0.30) 0%, transparent 50%),
@@ -75,6 +76,7 @@
   --bg-surface-slot: #0E1412;
   --bg-input: #1A2320;
   --bg-calendar-header: #16211D;
+  --bg-overlay: rgba(0, 0, 0, 0.72);
 
   /* Role-Based Tinted Card Surfaces (Dark Mode) */
   --bg-surface-hero: radial-gradient(circle at 86% 14%, rgba(52, 211, 153, 0.24) 0%, transparent 50%),
@@ -137,6 +139,7 @@
   --color-surface-slot: var(--bg-surface-slot);
   --color-input-bg: var(--bg-input);
   --color-calendar-header: var(--bg-calendar-header);
+  --color-overlay: var(--bg-overlay);
 
   --color-primary: var(--text-primary);
   --color-secondary: var(--text-secondary);
