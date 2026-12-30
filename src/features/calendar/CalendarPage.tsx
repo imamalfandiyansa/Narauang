@@ -17,6 +17,7 @@ import {
 } from '../../lib/date';
 import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
+import { buildCalendarDebtEventsMap } from '../../services/debtService';
 import {
   buildCalendarDaySummaries,
   deleteTransaction,
@@ -26,6 +27,7 @@ import {
 import type {
   AnalyticsCurrencyFilter,
   DailyCheckin,
+  Debt,
   TransactionWithRelations,
 } from '../../types';
 import { useAuth } from '../auth/AuthContext';
@@ -36,6 +38,7 @@ import { DayTransactionsPanel } from './DayTransactionsPanel';
 interface CalendarMonthCache {
   transactions: TransactionWithRelations[];
   checkins: DailyCheckin[];
+  debts: Debt[];
   usdToIdrRate: number;
 }
 
@@ -81,6 +84,7 @@ export function CalendarPage() {
   const [checkins, setCheckins] = useState<DailyCheckin[]>(
     () => initialCached?.checkins ?? [],
   );
+  const [debts, setDebts] = useState<Debt[]>(() => initialCached?.debts ?? []);
   const [usdToIdrRate, setUsdToIdrRate] = useState<number>(
     () => initialCached?.usdToIdrRate ?? DEFAULT_USD_TO_IDR_RATE,
   );
@@ -107,7 +111,7 @@ export function CalendarPage() {
       }
       setErrorMessage(null);
       try {
-        const [txResult, monthCheckins, prefs] = await Promise.all([
+        const [txResult, monthCheckins, prefs, debtList] = await Promise.all([
           fetchTransactionsWithRelations(repository, {
             startDate: visibleGridBounds.startDate,
             endDate: visibleGridBounds.endDate,
@@ -117,16 +121,19 @@ export function CalendarPage() {
             endDate: visibleGridBounds.endDate,
           }),
           repository.preferences.get(),
+          repository.debts.listDebts(),
         ]);
 
         const rate = prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE;
         setTransactions(txResult.items);
         setCheckins(monthCheckins);
+        setDebts(debtList);
         setUsdToIdrRate(rate);
         hasLoadedOnceRef.current = true;
         setPageCache<CalendarMonthCache>(cacheScope, monthCacheKey, {
           transactions: txResult.items,
           checkins: monthCheckins,
+          debts: debtList,
           usdToIdrRate: rate,
         });
       } catch (err) {
@@ -156,12 +163,23 @@ export function CalendarPage() {
         domain === 'transactions' ||
         domain === 'wallets' ||
         domain === 'categories' ||
+        domain === 'debts' ||
         domain === 'all'
       ) {
         void loadCalendarData({ silent: true });
       }
     });
   }, [loadCalendarData]);
+
+  const debtEventsByDate = useMemo(
+    () => buildCalendarDebtEventsMap(debts),
+    [debts],
+  );
+
+  const selectedDayDebtEvents = useMemo(
+    () => debtEventsByDate.get(selectedDate) ?? [],
+    [debtEventsByDate, selectedDate],
+  );
 
   const daySummaries = useMemo(
     () =>
@@ -375,6 +393,7 @@ export function CalendarPage() {
             referenceDate={referenceDate}
             selectedDate={selectedDate}
             daySummaries={daySummaries}
+            debtEventsByDate={debtEventsByDate}
             currencyDisplay={displayCurrency}
             onSelectDate={handleSelectDate}
             onNavigatePrev={handlePrevMonth}
@@ -387,6 +406,7 @@ export function CalendarPage() {
           <DayTransactionsPanel
             selectedDate={selectedDate}
             transactions={selectedDayTransactions}
+            debtEvents={selectedDayDebtEvents}
             daySummary={daySummaries.get(selectedDate)}
             currencyFilter={currencyFilter}
             isLoading={isLoading}

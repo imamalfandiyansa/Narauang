@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Archive,
   ArchiveRestore,
+  HandCoins,
   Pencil,
   Plus,
   Trash2,
   Wallet as WalletIcon,
+  WalletCards,
 } from 'lucide-react';
 import { useToast } from '../../app/ToastProvider';
 import {
@@ -15,6 +19,8 @@ import {
   Card,
   CardHeader,
   Modal,
+  PageTransition,
+  SPRING_SNAPPY,
   StaggerItem,
   Switch,
 } from '../../components/ui';
@@ -25,16 +31,23 @@ import { useRepository } from '../../repositories/RepositoryContext';
 import { evaluateAndSyncGamification } from '../../services/gamificationService';
 import type { Wallet } from '../../types';
 import { useAuth } from '../auth/AuthContext';
+import { DebtsSection } from '../debts/DebtsSection';
 import {
   WalletFormModal,
   type WalletFormSubmitPayload,
 } from './WalletFormModal';
 import { WalletVisualCard } from './WalletVisualCard';
 
+type WalletsPageTab = 'wallets' | 'debts';
+
 export function WalletsPage() {
   const repository = useRepository();
   const { user } = useAuth();
   const { showToast, showBadgeToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeTab: WalletsPageTab =
+    searchParams.get('tab') === 'debts' ? 'debts' : 'wallets';
 
   const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
   const initialCached = getPageCache<Wallet[]>(cacheScope, 'wallets');
@@ -84,12 +97,21 @@ export function WalletsPage() {
       if (
         domain === 'transactions' ||
         domain === 'wallets' ||
+        domain === 'debts' ||
         domain === 'all'
       ) {
         void loadWallets({ silent: true });
       }
     });
   }, [loadWallets]);
+
+  const handleSelectTab = (nextTab: WalletsPageTab) => {
+    if (nextTab === 'debts') {
+      setSearchParams({ tab: 'debts' }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
 
   const activeWallets = useMemo(
     () => wallets.filter((w) => !w.is_archived),
@@ -218,21 +240,90 @@ export function WalletsPage() {
             Dompet
           </h1>
           <p className="text-xs sm:text-sm text-secondary mt-0.5">
-            Kelola dompet IDR &amp; USD, pantau saldo terkini, dan arsipkan
-            dompet yang sudah tidak dipakai.
+            Kelola dompet IDR &amp; USD, pantau saldo terkini, serta catat
+            hutang, piutang, dan cicilan PayLater.
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus className="h-4 w-4" />}
-          onClick={handleOpenCreate}
-        >
-          Tambah Dompet
-        </Button>
+        {activeTab === 'wallets' && (
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={handleOpenCreate}
+          >
+            Tambah Dompet
+          </Button>
+        )}
       </div>
 
+      {/* Tab Bar Sliding Pill: Kartu Dompet vs Hutang & Piutang */}
+      <div
+        role="tablist"
+        aria-label="Bagian halaman dompet"
+        className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-surface-elevated border border-border-subtle"
+      >
+        <button
+          role="tab"
+          type="button"
+          aria-selected={activeTab === 'wallets'}
+          onClick={() => handleSelectTab('wallets')}
+          className={[
+            'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer',
+            activeTab === 'wallets'
+              ? 'text-primary font-semibold'
+              : 'text-secondary hover:text-primary font-medium',
+          ].join(' ')}
+        >
+          {activeTab === 'wallets' && (
+            <motion.span
+              layoutId="wallets-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+            />
+          )}
+          <WalletCards
+            className="relative z-10 h-3.5 w-3.5"
+            aria-hidden="true"
+          />
+          <span className="relative z-10">Kartu Dompet</span>
+        </button>
+
+        <button
+          role="tab"
+          type="button"
+          aria-selected={activeTab === 'debts'}
+          onClick={() => handleSelectTab('debts')}
+          className={[
+            'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer',
+            activeTab === 'debts'
+              ? 'text-primary font-semibold'
+              : 'text-secondary hover:text-primary font-medium',
+          ].join(' ')}
+        >
+          {activeTab === 'debts' && (
+            <motion.span
+              layoutId="wallets-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+            />
+          )}
+          <HandCoins
+            className="relative z-10 h-3.5 w-3.5"
+            aria-hidden="true"
+          />
+          <span className="relative z-10">Hutang &amp; Piutang</span>
+        </button>
+      </div>
+
+      {activeTab === 'debts' ? (
+        <PageTransition key="wallets-tab-debts">
+          <DebtsSection wallets={wallets} />
+        </PageTransition>
+      ) : (
+        <PageTransition key="wallets-tab-cards" className="space-y-5">
       {/* Ringkasan Saldo Dual-Currency */}
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -460,6 +551,8 @@ export function WalletsPage() {
             </div>
           )}
         </section>
+      )}
+        </PageTransition>
       )}
 
       {/* Modal Tambah / Edit Dompet */}

@@ -44,6 +44,13 @@ export function loadDemoDatabase(): DemoDatabaseState {
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (isValidDemoState(parsed)) {
+        // Migrasi halus untuk state demo lama yang belum memiliki array debts & debt_payments
+        if (!Array.isArray(parsed.debts)) {
+          parsed.debts = [];
+        }
+        if (!Array.isArray(parsed.debt_payments)) {
+          parsed.debt_payments = [];
+        }
         return parsed;
       }
     }

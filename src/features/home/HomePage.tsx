@@ -23,6 +23,7 @@ import {
 } from '../../services/gamificationService';
 import { fetchTransactionsWithRelations } from '../../services/transactionService';
 import type {
+  Debt,
   HomeWidgetConfig,
   HomeWidgetId,
   TransactionWithRelations,
@@ -43,6 +44,7 @@ import { WalletCardsWidget } from './widgets/WalletCardsWidget';
 interface HomeDashboardCache {
   wallets: Wallet[];
   transactions: TransactionWithRelations[];
+  debts: Debt[];
   preferences: UserPreferences;
   gamification: GamificationOverview;
 }
@@ -79,6 +81,7 @@ export function HomePage() {
   const [transactions, setTransactions] = useState<TransactionWithRelations[]>(
     () => initialCached?.transactions ?? [],
   );
+  const [debts, setDebts] = useState<Debt[]>(() => initialCached?.debts ?? []);
   const [preferences, setPreferences] = useState<UserPreferences | null>(
     () => initialCached?.preferences ?? null,
   );
@@ -104,20 +107,23 @@ export function HomePage() {
       }
       setErrorMessage(null);
       try {
-        const [txResult, prefs, gami] = await Promise.all([
+        const [txResult, prefs, gami, debtList] = await Promise.all([
           fetchTransactionsWithRelations(repository),
           repository.preferences.get(),
           fetchGamificationOverview(repository),
+          repository.debts.listDebts(),
         ]);
 
         setWallets(txResult.wallets);
         setTransactions(txResult.items);
+        setDebts(debtList);
         setPreferences(prefs);
         setGamification(gami);
         hasLoadedOnceRef.current = true;
         setPageCache<HomeDashboardCache>(cacheScope, 'home', {
           wallets: txResult.wallets,
           transactions: txResult.items,
+          debts: debtList,
           preferences: prefs,
           gamification: gami,
         });
@@ -281,6 +287,7 @@ export function HomePage() {
           <CashflowCalendarWidget
             transactions={transactions}
             checkins={gamification?.checkins ?? []}
+            debts={debts}
             usdToIdrRate={usdToIdrRate}
           />
         );

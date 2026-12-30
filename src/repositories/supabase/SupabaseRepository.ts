@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { INarauangRepository } from '../../types';
 import { SupabaseCategoryRepo } from './SupabaseCategoryRepo';
+import { SupabaseDebtRepo } from './SupabaseDebtRepo';
 import { SupabaseGamificationRepo } from './SupabaseGamificationRepo';
 import { SupabasePreferencesRepo } from './SupabasePreferencesRepo';
 import { SupabaseTransactionRepo } from './SupabaseTransactionRepo';
@@ -14,6 +15,7 @@ export class SupabaseRepository implements INarauangRepository {
   readonly transactions: SupabaseTransactionRepo;
   readonly preferences: SupabasePreferencesRepo;
   readonly gamification: SupabaseGamificationRepo;
+  readonly debts: SupabaseDebtRepo;
 
   constructor(client: SupabaseClient, userId: string) {
     this.client = client;
@@ -22,6 +24,7 @@ export class SupabaseRepository implements INarauangRepository {
     this.transactions = new SupabaseTransactionRepo(client, userId);
     this.preferences = new SupabasePreferencesRepo(client, userId);
     this.gamification = new SupabaseGamificationRepo(client, userId);
+    this.debts = new SupabaseDebtRepo(client, userId);
   }
 
   async resetAccountData(): Promise<void> {

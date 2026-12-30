@@ -15,6 +15,10 @@ export type CategoryType = 'income' | 'expense';
 
 export type TransactionType = 'income' | 'expense' | 'transfer';
 
+export type DebtType = 'receivable' | 'payable';
+
+export type DebtStatus = 'open' | 'partial' | 'paid';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type AuthMode = 'supabase' | 'demo';
@@ -166,6 +170,36 @@ export interface UserBadge {
   unlocked_at: string;
 }
 
+export interface Debt {
+  id: string;
+  user_id: string;
+  type: DebtType;
+  person_name: string;
+  currency: CurrencyCode;
+  total_amount: number;
+  paid_amount: number;
+  status: DebtStatus;
+  wallet_id: string | null;
+  affect_wallet: boolean;
+  debt_date: string; // Format 'YYYY-MM-DD'
+  due_date: string | null; // Format 'YYYY-MM-DD'
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DebtPayment {
+  id: string;
+  user_id: string;
+  debt_id: string;
+  debt_type: DebtType;
+  wallet_id: string | null;
+  amount: number;
+  payment_date: string; // Format 'YYYY-MM-DD'
+  note: string | null;
+  created_at: string;
+}
+
 // ============================================================================
 // 4. VIEW MODELS / ENRICHED ENTITIES (UNTUK KEBUTUHAN UI & ANALITIK)
 // ============================================================================
@@ -198,6 +232,13 @@ export interface CalendarDaySummary {
   net: number;
   transactionCount: number;
   isNoSpendDay: boolean;
+}
+
+/** Kejadian hutang/piutang (tanggal catat dan/atau jatuh tempo) pada tanggal kalender tertentu */
+export interface CalendarDebtEvent {
+  debt: Debt;
+  isRecordedDate: boolean;
+  isDueDate: boolean;
 }
 
 /** Titik data untuk Grafik Pemasukan vs Pengeluaran (Recharts) */
@@ -311,6 +352,39 @@ export interface UpdateGamificationProfileDTO {
   streak_freezes_available?: number;
 }
 
+export interface CreateDebtInput {
+  type: DebtType;
+  person_name: string;
+  currency: CurrencyCode;
+  total_amount: number;
+  wallet_id?: string | null;
+  affect_wallet: boolean;
+  debt_date: string; // 'YYYY-MM-DD'
+  due_date?: string | null; // 'YYYY-MM-DD'
+  note?: string | null;
+}
+
+export interface UpdateDebtInput {
+  type?: DebtType;
+  person_name?: string;
+  currency?: CurrencyCode;
+  total_amount?: number;
+  wallet_id?: string | null;
+  affect_wallet?: boolean;
+  debt_date?: string; // 'YYYY-MM-DD'
+  due_date?: string | null; // 'YYYY-MM-DD'
+  note?: string | null;
+}
+
+export interface CreateDebtPaymentInput {
+  debt_id: string;
+  debt_type?: DebtType;
+  wallet_id?: string | null;
+  amount: number;
+  payment_date: string; // 'YYYY-MM-DD'
+  note?: string | null;
+}
+
 // ============================================================================
 // 6. FILTER QUERIES (TRANSAKSI & ANALITIK)
 // ============================================================================
@@ -405,6 +479,16 @@ export interface IGamificationRepository {
   unlockBadge(badgeCode: BadgeCode): Promise<UserBadge>;
 }
 
+export interface IDebtRepository {
+  listDebts(): Promise<Debt[]>;
+  listPayments(debtId?: string): Promise<DebtPayment[]>;
+  createDebt(input: CreateDebtInput): Promise<Debt>;
+  updateDebt(id: string, input: UpdateDebtInput): Promise<Debt>;
+  deleteDebt(id: string): Promise<void>;
+  addPayment(input: CreateDebtPaymentInput): Promise<DebtPayment>;
+  deletePayment(id: string): Promise<void>;
+}
+
 /**
  * Kontrak Agregat Utama (Unit of Work / Facade Repository).
  * Baik SupabaseRepository maupun DemoLocalRepository WAJIB mengimplementasikan interface ini.
@@ -416,7 +500,8 @@ export interface INarauangRepository {
   readonly transactions: ITransactionRepository;
   readonly preferences: IPreferencesRepository;
   readonly gamification: IGamificationRepository;
-  /** Reset seluruh data akun (dompet, kategori, transaksi, gamifikasi, preferensi) ke kondisi awal bersih */
+  readonly debts: IDebtRepository;
+  /** Reset seluruh data akun (dompet, kategori, transaksi, hutang/piutang, gamifikasi, preferensi) ke kondisi awal bersih */
   resetAccountData: () => Promise<void>;
   /** Khusus Mode Demo: mengembalikan data localStorage ke kondisi seed contoh 25 transaksi */
   resetDemoData?: () => Promise<void>;

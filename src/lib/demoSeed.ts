@@ -5,6 +5,8 @@ import {
   type BadgeDefinition,
   type Category,
   type DailyCheckin,
+  type Debt,
+  type DebtPayment,
   type GamificationProfile,
   type Transaction,
   type UserBadge,
@@ -19,6 +21,8 @@ export interface DemoDatabaseState {
   wallets: Wallet[];
   categories: Category[];
   transactions: Transaction[];
+  debts: Debt[];
+  debt_payments: DebtPayment[];
   preferences: UserPreferences;
   gamificationProfile: GamificationProfile;
   dailyCheckins: DailyCheckin[];
@@ -303,6 +307,8 @@ export function createCleanDemoAccountData(): DemoDatabaseState {
     wallets,
     categories: createDefaultDemoCategories(nowIso),
     transactions: [],
+    debts: [],
+    debt_payments: [],
     preferences,
     gamificationProfile,
     dailyCheckins: [],
@@ -660,6 +666,82 @@ export function createDemoSeedData(): DemoDatabaseState {
     applySeedTransactionToWallets(wallets, tx);
   }
 
+  // 3b. 2 Data contoh realistis Hutang & Piutang (1 Piutang dicicil sebagian + 1 tagihan PayLater)
+  const debts: Debt[] = [
+    {
+      id: 'demo-debt-1',
+      user_id: DEMO_USER_ID,
+      type: 'receivable',
+      person_name: 'Budi Santoso',
+      currency: 'IDR',
+      total_amount: 500_000,
+      paid_amount: 200_000,
+      status: 'partial',
+      wallet_id: 'demo-wallet-bank',
+      affect_wallet: true,
+      debt_date: addDays(today, -6),
+      due_date: addDays(today, 4),
+      note: 'Talangan tiket konser & makan bareng',
+      created_at: new Date(Date.now() - 6 * 86_400_000).toISOString(),
+      updated_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    },
+    {
+      id: 'demo-debt-2',
+      user_id: DEMO_USER_ID,
+      type: 'payable',
+      person_name: 'SPayLater',
+      currency: 'IDR',
+      total_amount: 450_000,
+      paid_amount: 0,
+      status: 'open',
+      wallet_id: null,
+      affect_wallet: false,
+      debt_date: addDays(today, -3),
+      due_date: addDays(today, 2),
+      note: 'Belanja perlengkapan kerja & kabel USB-C',
+      created_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+      updated_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+    },
+  ];
+
+  const debt_payments: DebtPayment[] = [
+    {
+      id: 'demo-debt-pay-1',
+      user_id: DEMO_USER_ID,
+      debt_id: 'demo-debt-1',
+      debt_type: 'receivable',
+      wallet_id: 'demo-wallet-bank',
+      amount: 200_000,
+      payment_date: addDays(today, -2),
+      note: 'Cicilan pertama via transfer bank',
+      created_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    },
+  ];
+
+  // Terapkan efek saldo dompet dari seed debts & debt_payments agar 100% sinkron dengan trigger SQL
+  for (const debt of debts) {
+    if (debt.affect_wallet && debt.wallet_id) {
+      const targetWallet = wallets.find((w) => w.id === debt.wallet_id);
+      if (targetWallet) {
+        const sign = debt.type === 'receivable' ? -1 : 1;
+        targetWallet.current_balance = roundMoney(
+          targetWallet.current_balance + sign * debt.total_amount,
+        );
+      }
+    }
+  }
+  for (const payment of debt_payments) {
+    if (payment.wallet_id) {
+      const targetWallet = wallets.find((w) => w.id === payment.wallet_id);
+      if (targetWallet) {
+        const sign = payment.debt_type === 'receivable' ? 1 : -1;
+        targetWallet.current_balance = roundMoney(
+          targetWallet.current_balance + sign * payment.amount,
+        );
+      }
+    }
+  }
+
   // 4. Preferensi pengguna default
   const preferences: UserPreferences = {
     user_id: DEMO_USER_ID,
@@ -739,6 +821,8 @@ export function createDemoSeedData(): DemoDatabaseState {
     wallets,
     categories,
     transactions,
+    debts,
+    debt_payments,
     preferences,
     gamificationProfile,
     dailyCheckins,

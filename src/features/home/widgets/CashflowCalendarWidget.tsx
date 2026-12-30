@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Maximize2, Minimize2, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  HandCoins,
+  Maximize2,
+  Minimize2,
+  ShieldCheck,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge, Button } from '../../../components/ui';
 import { formatCurrency } from '../../../lib/currency';
@@ -9,10 +15,12 @@ import {
   formatDisplayDate,
   getTodayDateString,
 } from '../../../lib/date';
+import { buildCalendarDebtEventsMap } from '../../../services/debtService';
 import { buildCalendarDaySummaries } from '../../../services/transactionService';
 import type {
   AnalyticsCurrencyFilter,
   DailyCheckin,
+  Debt,
   TransactionWithRelations,
 } from '../../../types';
 import { CashflowCalendar } from '../../calendar/CashflowCalendar';
@@ -20,6 +28,7 @@ import { CashflowCalendar } from '../../calendar/CashflowCalendar';
 export interface CashflowCalendarWidgetProps {
   transactions: TransactionWithRelations[];
   checkins: DailyCheckin[];
+  debts?: Debt[];
   usdToIdrRate: number;
 }
 
@@ -49,6 +58,7 @@ const CURRENCY_PILLS: { value: AnalyticsCurrencyFilter; label: string }[] = [
 export function CashflowCalendarWidget({
   transactions,
   checkins,
+  debts = [],
   usdToIdrRate,
 }: CashflowCalendarWidgetProps) {
   const isDesktop = useIsDesktop();
@@ -74,8 +84,14 @@ export function CashflowCalendarWidget({
     [transactions, checkins, currencyFilter, usdToIdrRate],
   );
 
+  const debtEventsByDate = useMemo(
+    () => buildCalendarDebtEventsMap(debts),
+    [debts],
+  );
+
   const displayCurrency = currencyFilter === 'USD' ? 'USD' : 'IDR';
   const selectedSummary = daySummaries.get(selectedDate);
+  const selectedDebtEvents = debtEventsByDate.get(selectedDate) ?? [];
 
   const handlePrev = () => {
     setReferenceDate((prev) =>
@@ -145,6 +161,7 @@ export function CashflowCalendarWidget({
         referenceDate={referenceDate}
         selectedDate={selectedDate}
         daySummaries={daySummaries}
+        debtEventsByDate={debtEventsByDate}
         currencyDisplay={displayCurrency}
         onSelectDate={setSelectedDate}
         onNavigatePrev={handlePrev}
@@ -172,7 +189,7 @@ export function CashflowCalendarWidget({
 
       {/* Ringkasan 1 baris tanggal yang diklik */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-surface border border-border-subtle text-xs">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <span className="font-bold font-numeric text-primary">
             {formatDisplayDate(selectedDate)}
           </span>
@@ -181,6 +198,17 @@ export function CashflowCalendarWidget({
               <ShieldCheck className="h-3 w-3" />
               No-Spend
             </Badge>
+          )}
+          {selectedDebtEvents.length > 0 && (
+            <Link to="/wallets?tab=debts" className="inline-flex">
+              <Badge
+                variant="debt"
+                className="text-[10px] px-2 py-0 hover:opacity-90 transition-opacity"
+              >
+                <HandCoins className="h-3 w-3" />
+                {selectedDebtEvents.length} Hutang/Jatuh Tempo
+              </Badge>
+            </Link>
           )}
         </div>
 

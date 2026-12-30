@@ -60,6 +60,8 @@
   --semantic-transfer-soft: #DBEAFE;
   --semantic-streak: #D97706;
   --semantic-streak-soft: #FEF3C7;
+  --semantic-debt: #7C3AED;
+  --semantic-debt-soft: #EDE9FE;
 
   /* Danger Action Button (WCAG AA+ contrast in Light & Dark Mode) */
   --danger-bg: #D94848;
@@ -120,6 +122,8 @@
   --semantic-transfer-soft: rgba(96, 165, 250, 0.15);
   --semantic-streak: #FBBF24;
   --semantic-streak-soft: rgba(251, 191, 36, 0.16);
+  --semantic-debt: #A78BFA;
+  --semantic-debt-soft: rgba(167, 139, 250, 0.16);
 
   /* Danger Action Button (High-contrast #DC2626 + #FFFFFF in Dark Mode) */
   --danger-bg: #DC2626;
@@ -162,6 +166,8 @@
   --color-transfer-soft: var(--semantic-transfer-soft);
   --color-streak: var(--semantic-streak);
   --color-streak-soft: var(--semantic-streak-soft);
+  --color-debt: var(--semantic-debt);
+  --color-debt-soft: var(--semantic-debt-soft);
 
   --color-danger: var(--danger-bg);
   --color-danger-hover: var(--danger-bg-hover);

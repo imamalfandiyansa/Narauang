@@ -10,13 +10,18 @@ import {
   parseLocalDate,
   WEEKDAY_LABELS_ID,
 } from '../../lib/date';
-import type { CalendarDaySummary, CurrencyCode } from '../../types';
+import type {
+  CalendarDaySummary,
+  CalendarDebtEvent,
+  CurrencyCode,
+} from '../../types';
 
 export interface CashflowCalendarProps {
   mode: 'week' | 'month';
   referenceDate: string; // 'YYYY-MM-DD'
   selectedDate: string; // 'YYYY-MM-DD'
   daySummaries: Map<string, CalendarDaySummary>;
+  debtEventsByDate?: Map<string, CalendarDebtEvent[]>;
   currencyDisplay: CurrencyCode;
   onSelectDate: (date: string) => void;
   onNavigatePrev: () => void;
@@ -59,6 +64,7 @@ export function CashflowCalendar({
   referenceDate,
   selectedDate,
   daySummaries,
+  debtEventsByDate,
   currencyDisplay,
   onSelectDate,
   onNavigatePrev,
@@ -152,6 +158,8 @@ export function CashflowCalendar({
             const hasIncome = Boolean(summary && summary.income > 0);
             const hasExpense = Boolean(summary && summary.expense > 0);
             const isNoSpend = Boolean(summary?.isNoSpendDay);
+            const dayDebtEvents = debtEventsByDate?.get(dateStr) ?? [];
+            const hasDebtEvent = dayDebtEvents.length > 0;
 
             return (
               <button
@@ -208,6 +216,12 @@ export function CashflowCalendar({
                       aria-hidden="true"
                     />
                   )}
+                  {hasDebtEvent && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full bg-debt"
+                      aria-hidden="true"
+                    />
+                  )}
                 </div>
 
                 {/* Nominal ringkas pada layar sm ke atas */}
@@ -240,6 +254,9 @@ export function CashflowCalendar({
             const hasActivity = Boolean(
               summary && (summary.transactionCount > 0 || isNoSpend),
             );
+            const dayDebtEvents = debtEventsByDate?.get(cell.date) ?? [];
+            const hasDebtEvent = dayDebtEvents.length > 0;
+            const hasDueDate = dayDebtEvents.some((ev) => ev.isDueDate);
 
             return (
               <button
@@ -261,7 +278,7 @@ export function CashflowCalendar({
                   .filter(Boolean)
                   .join(' ')}
               >
-                {/* Baris atas: angka tanggal + penanda No-Spend */}
+                {/* Baris atas: angka tanggal + penanda No-Spend & Hutang/Jatuh Tempo */}
                 <div className="flex items-center justify-between gap-0.5 w-full">
                   <span
                     className={[
@@ -274,14 +291,27 @@ export function CashflowCalendar({
                     {cell.dayNumber}
                   </span>
 
-                  {isNoSpend && (
-                    <span
-                      title="No-Spend Day"
-                      className="hidden sm:inline-flex items-center text-streak shrink-0"
-                    >
-                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                  )}
+                  <div className="inline-flex items-center gap-1 shrink-0">
+                    {hasDebtEvent && (
+                      <span
+                        title={
+                          hasDueDate
+                            ? 'Ada jatuh tempo Hutang / Piutang'
+                            : 'Ada catatan Hutang / Piutang'
+                        }
+                        className="hidden md:inline-block w-2 h-2 rounded-full bg-debt"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {isNoSpend && (
+                      <span
+                        title="No-Spend Day"
+                        className="hidden sm:inline-flex items-center text-streak"
+                      >
+                        <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* Indikator titik untuk mobile (< md) */}
@@ -304,12 +334,22 @@ export function CashflowCalendar({
                       aria-hidden="true"
                     />
                   )}
-                  {!hasIncome && !hasExpense && !isNoSpend && hasActivity && (
+                  {hasDebtEvent && (
                     <span
-                      className="w-1.5 h-1.5 rounded-full bg-transfer"
+                      className="w-1.5 h-1.5 rounded-full bg-debt"
                       aria-hidden="true"
                     />
                   )}
+                  {!hasIncome &&
+                    !hasExpense &&
+                    !isNoSpend &&
+                    !hasDebtEvent &&
+                    hasActivity && (
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-transfer"
+                        aria-hidden="true"
+                      />
+                    )}
                 </div>
 
                 {/* Nominal ringkas + dot untuk Desktop (>= md) */}
@@ -334,6 +374,15 @@ export function CashflowCalendar({
                       Transfer
                     </span>
                   )}
+                  {!hasIncome &&
+                    !hasExpense &&
+                    !isNoSpend &&
+                    !hasActivity &&
+                    hasDebtEvent && (
+                      <span className="text-[10px] font-semibold text-debt leading-tight truncate">
+                        {hasDueDate ? 'Jatuh Tempo' : 'Hutang/Piutang'}
+                      </span>
+                    )}
                 </div>
               </button>
             );
@@ -358,6 +407,10 @@ export function CashflowCalendar({
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-transfer" aria-hidden="true" />
           Transfer
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-debt" aria-hidden="true" />
+          Hutang / Jatuh Tempo
         </span>
       </div>
       </div>

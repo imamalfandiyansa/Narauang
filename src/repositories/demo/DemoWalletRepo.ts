@@ -146,6 +146,20 @@ export class DemoWalletRepo implements IWalletRepository {
     db.transactions = db.transactions.filter(
       (tx) => tx.wallet_id !== id && tx.destination_wallet_id !== id,
     );
+
+    // Selaras dengan ON DELETE SET NULL pada referensi wallet_id di debts & debt_payments
+    for (const debt of db.debts) {
+      if (debt.wallet_id === id) {
+        debt.wallet_id = null;
+        debt.affect_wallet = false;
+      }
+    }
+    for (const payment of db.debt_payments) {
+      if (payment.wallet_id === id) {
+        payment.wallet_id = null;
+      }
+    }
+
     db.wallets = db.wallets.filter((w) => w.id !== id);
     saveDemoDatabase(db);
   }

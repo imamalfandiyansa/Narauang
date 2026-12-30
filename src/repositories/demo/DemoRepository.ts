@@ -1,5 +1,6 @@
 import type { INarauangRepository } from '../../types';
 import { DemoCategoryRepo } from './DemoCategoryRepo';
+import { DemoDebtRepo } from './DemoDebtRepo';
 import { DemoGamificationRepo } from './DemoGamificationRepo';
 import { DemoPreferencesRepo } from './DemoPreferencesRepo';
 import { resetDemoDatabase, resetDemoToCleanAccount } from './DemoStorage';
@@ -13,6 +14,7 @@ export class DemoRepository implements INarauangRepository {
   readonly transactions = new DemoTransactionRepo();
   readonly preferences = new DemoPreferencesRepo();
   readonly gamification = new DemoGamificationRepo();
+  readonly debts = new DemoDebtRepo();
 
   async resetAccountData(): Promise<void> {
     resetDemoToCleanAccount();

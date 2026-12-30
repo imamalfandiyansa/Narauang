@@ -1,10 +1,13 @@
-import { Plus, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CalendarClock, HandCoins, Plus, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge, Button, Card } from '../../components/ui';
 import { formatCurrency } from '../../lib/currency';
-import { formatDisplayDate } from '../../lib/date';
+import { formatDisplayDate, getTodayDateString } from '../../lib/date';
+import { getDebtRemaining } from '../../services/debtService';
 import type {
   AnalyticsCurrencyFilter,
   CalendarDaySummary,
+  CalendarDebtEvent,
   TransactionWithRelations,
 } from '../../types';
 import { TransactionList } from '../transactions/TransactionList';
@@ -12,6 +15,7 @@ import { TransactionList } from '../transactions/TransactionList';
 export interface DayTransactionsPanelProps {
   selectedDate: string; // 'YYYY-MM-DD'
   transactions: TransactionWithRelations[];
+  debtEvents?: CalendarDebtEvent[];
   daySummary?: CalendarDaySummary;
   currencyFilter: AnalyticsCurrencyFilter;
   isLoading?: boolean;
@@ -23,6 +27,7 @@ export interface DayTransactionsPanelProps {
 export function DayTransactionsPanel({
   selectedDate,
   transactions,
+  debtEvents = [],
   daySummary,
   currencyFilter,
   isLoading = false,
@@ -31,6 +36,7 @@ export function DayTransactionsPanel({
   onDeleteTransaction,
 }: DayTransactionsPanelProps) {
   const displayCurrency = currencyFilter === 'USD' ? 'USD' : 'IDR';
+  const today = getTodayDateString();
   const income = daySummary?.income ?? 0;
   const expense = daySummary?.expense ?? 0;
   const net = daySummary?.net ?? 0;
@@ -103,6 +109,102 @@ export function DayTransactionsPanel({
           </p>
         </div>
       </div>
+
+      {/* Blok Ringkas Hutang & Piutang di Tanggal Terpilih */}
+      {debtEvents.length > 0 && (
+        <div className="rounded-xl bg-debt-soft/60 border border-debt/35 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <HandCoins
+                className="h-4 w-4 text-debt shrink-0"
+                aria-hidden="true"
+              />
+              <h3 className="text-xs font-bold text-primary truncate">
+                Hutang &amp; Piutang di Tanggal Ini
+              </h3>
+            </div>
+            <Link
+              to="/wallets?tab=debts"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline shrink-0"
+            >
+              <span>Kelola</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="space-y-2">
+            {debtEvents.map((event) => {
+              const { debt, isRecordedDate, isDueDate } = event;
+              const remaining = getDebtRemaining(debt);
+              const isPaid = debt.status === 'paid';
+              const isDueUrgent = isDueDate && !isPaid && selectedDate <= today;
+
+              return (
+                <div
+                  key={debt.id}
+                  className="rounded-lg bg-surface border border-border-subtle px-3 py-2 flex items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-primary truncate">
+                      {debt.person_name}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1 mt-1">
+                      <Badge
+                        variant={
+                          debt.type === 'receivable' ? 'income' : 'streak'
+                        }
+                        className="text-[10px] px-2 py-0"
+                      >
+                        {debt.type === 'receivable'
+                          ? 'Piutang'
+                          : 'Hutang / PayLater'}
+                      </Badge>
+                      {isDueDate && (
+                        <Badge
+                          variant={isDueUrgent ? 'expense' : 'debt'}
+                          className="text-[10px] px-2 py-0"
+                        >
+                          <CalendarClock className="h-2.5 w-2.5" />
+                          Jatuh Tempo
+                        </Badge>
+                      )}
+                      {isRecordedDate && (
+                        <Badge
+                          variant="neutral"
+                          className="text-[10px] px-2 py-0"
+                        >
+                          Dicatat
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="block text-[10px] font-medium text-muted">
+                      {isPaid ? 'Lunas' : 'Sisa'}
+                    </span>
+                    <span
+                      className={[
+                        'text-xs font-bold font-numeric',
+                        isPaid
+                          ? 'text-income'
+                          : debt.type === 'receivable'
+                            ? 'text-income'
+                            : 'text-expense',
+                      ].join(' ')}
+                    >
+                      {formatCurrency(
+                        isPaid ? debt.total_amount : remaining,
+                        debt.currency,
+                      )}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Daftar Transaksi pada Tanggal Terpilih */}
       <TransactionList
