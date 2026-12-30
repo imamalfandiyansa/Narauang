@@ -17,6 +17,7 @@ export {
 export {
   AVAILABLE_CATEGORY_ICONS,
   CategoryIcon,
+  getCategoryIconComponent,
   type CategoryIconProps,
   type CategoryIconSize,
 } from './CategoryIcon';

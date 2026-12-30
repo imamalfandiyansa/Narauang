@@ -145,6 +145,15 @@ const ICON_MAP: Record<string, LucideIcon> = {
 
 export const AVAILABLE_CATEGORY_ICONS = Object.keys(ICON_MAP);
 
+export function getCategoryIconComponent(
+  iconName?: string | null,
+): LucideIcon | null {
+  if (!iconName) return null;
+  const normalized = iconName.trim().toLowerCase();
+  if (!normalized) return null;
+  return ICON_MAP[normalized] ?? null;
+}
+
 const SIZE_CLASSES: Record<
   CategoryIconSize,
   { container: string; icon: string }
@@ -160,8 +169,7 @@ export function CategoryIcon({
   size = 'md',
   className = '',
 }: CategoryIconProps) {
-  const normalized = iconName.trim().toLowerCase();
-  const IconComponent = ICON_MAP[normalized] ?? Tag;
+  const IconComponent = getCategoryIconComponent(iconName) ?? Tag;
   const dimensions = SIZE_CLASSES[size];
 
   return (

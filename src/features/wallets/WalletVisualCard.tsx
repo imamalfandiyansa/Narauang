@@ -1,40 +1,16 @@
 import type { ReactNode } from 'react';
 import {
   Banknote,
-  Briefcase,
-  Coins,
-  CreditCard,
-  DollarSign,
-  Landmark,
-  PiggyBank,
-  Shield,
   Smartphone,
-  Sparkles,
   TrendingUp,
   Wallet as WalletIcon,
-  WalletCards,
   Wifi,
   type LucideIcon,
 } from 'lucide-react';
+import { getCategoryIconComponent } from '../../components/ui';
 import { formatCurrency } from '../../lib/currency';
 import { getReadableTextTone } from '../../lib/walletPresets';
 import type { CurrencyCode, WalletType } from '../../types';
-
-const WALLET_ICON_MAP: Record<string, LucideIcon> = {
-  wallet: WalletIcon,
-  banknote: Banknote,
-  landmark: Landmark,
-  'credit-card': CreditCard,
-  'wallet-cards': WalletCards,
-  'trending-up': TrendingUp,
-  'piggy-bank': PiggyBank,
-  coins: Coins,
-  'dollar-sign': DollarSign,
-  smartphone: Smartphone,
-  shield: Shield,
-  briefcase: Briefcase,
-  sparkles: Sparkles,
-};
 
 const DEFAULT_TYPE_ICON_MAP: Record<Exclude<WalletType, 'bank'>, LucideIcon> = {
   cash: Banknote,
@@ -47,7 +23,7 @@ export interface WalletVisualCardData {
   name: string;
   currency: CurrencyCode;
   type: WalletType;
-  icon: string;
+  icon?: string | null;
   color: string;
   current_balance: number;
   initial_balance?: number;
@@ -146,10 +122,8 @@ export function WalletVisualCard({
   const isDigital = wallet.type === 'ewallet' || wallet.type === 'investment';
   const isCashStyle = wallet.type === 'cash' || wallet.type === 'other';
 
-  const normalizedIconKey = wallet.icon?.trim().toLowerCase() ?? '';
-  const SelectedIcon = normalizedIconKey
-    ? WALLET_ICON_MAP[normalizedIconKey]
-    : undefined;
+  // Gunakan helper mapping ikon yang sama persis dengan CategoryIcon / CustomSelect
+  const SelectedIcon = getCategoryIconComponent(wallet.icon);
   const FallbackIcon =
     wallet.type === 'bank' ? undefined : DEFAULT_TYPE_ICON_MAP[wallet.type];
   const BadgeIcon = SelectedIcon ?? FallbackIcon;

@@ -416,7 +416,7 @@ export function WalletFormModal({
           </span>
           <div className="grid grid-cols-6 gap-2">
             {WALLET_ICON_OPTIONS.map((iconKey) => {
-              const selected = icon === iconKey;
+              const selected = icon.trim().toLowerCase() === iconKey;
               return (
                 <button
                   key={iconKey}
