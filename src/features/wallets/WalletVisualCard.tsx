@@ -1,8 +1,47 @@
 import type { ReactNode } from 'react';
-import { Banknote, Sparkles, TrendingUp, Wallet as WalletIcon, Wifi } from 'lucide-react';
+import {
+  Banknote,
+  Briefcase,
+  Coins,
+  CreditCard,
+  DollarSign,
+  Landmark,
+  PiggyBank,
+  Shield,
+  Smartphone,
+  Sparkles,
+  TrendingUp,
+  Wallet as WalletIcon,
+  WalletCards,
+  Wifi,
+  type LucideIcon,
+} from 'lucide-react';
 import { formatCurrency } from '../../lib/currency';
 import { getReadableTextTone } from '../../lib/walletPresets';
 import type { CurrencyCode, WalletType } from '../../types';
+
+const WALLET_ICON_MAP: Record<string, LucideIcon> = {
+  wallet: WalletIcon,
+  banknote: Banknote,
+  landmark: Landmark,
+  'credit-card': CreditCard,
+  'wallet-cards': WalletCards,
+  'trending-up': TrendingUp,
+  'piggy-bank': PiggyBank,
+  coins: Coins,
+  'dollar-sign': DollarSign,
+  smartphone: Smartphone,
+  shield: Shield,
+  briefcase: Briefcase,
+  sparkles: Sparkles,
+};
+
+const DEFAULT_TYPE_ICON_MAP: Record<Exclude<WalletType, 'bank'>, LucideIcon> = {
+  cash: Banknote,
+  ewallet: Smartphone,
+  investment: TrendingUp,
+  other: WalletIcon,
+};
 
 export interface WalletVisualCardData {
   name: string;
@@ -107,6 +146,14 @@ export function WalletVisualCard({
   const isDigital = wallet.type === 'ewallet' || wallet.type === 'investment';
   const isCashStyle = wallet.type === 'cash' || wallet.type === 'other';
 
+  const normalizedIconKey = wallet.icon?.trim().toLowerCase() ?? '';
+  const SelectedIcon = normalizedIconKey
+    ? WALLET_ICON_MAP[normalizedIconKey]
+    : undefined;
+  const FallbackIcon =
+    wallet.type === 'bank' ? undefined : DEFAULT_TYPE_ICON_MAP[wallet.type];
+  const BadgeIcon = SelectedIcon ?? FallbackIcon;
+
   return (
     <div
       className={[
@@ -161,18 +208,10 @@ export function WalletVisualCard({
           )}
         </div>
 
-        {/* Baris Atas: Chip/Ikon Tipe + Badge Mata Uang */}
+        {/* Baris Atas: Ikon Dompet (atau Chip Fallback) + Badge Mata Uang */}
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            {isBank ? (
-              <div className="flex items-center gap-2">
-                <CardChipSvg stroke={pillBorder} fill={chipFill} />
-                <Wifi
-                  className="h-4 w-4 rotate-90 opacity-75 shrink-0"
-                  aria-hidden="true"
-                />
-              </div>
-            ) : (
+            {BadgeIcon ? (
               <span
                 className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
                 style={{
@@ -180,16 +219,16 @@ export function WalletVisualCard({
                   borderColor: pillBorder,
                 }}
               >
-                {wallet.type === 'investment' ? (
-                  <TrendingUp className="h-4 w-4" aria-hidden="true" />
-                ) : wallet.type === 'ewallet' ? (
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                ) : wallet.type === 'cash' ? (
-                  <Banknote className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <WalletIcon className="h-4 w-4" aria-hidden="true" />
-                )}
+                <BadgeIcon className="h-4 w-4" aria-hidden="true" />
               </span>
+            ) : (
+              <div className="flex items-center gap-2">
+                <CardChipSvg stroke={pillBorder} fill={chipFill} />
+                <Wifi
+                  className="h-4 w-4 rotate-90 opacity-75 shrink-0"
+                  aria-hidden="true"
+                />
+              </div>
             )}
 
             <div className="min-w-0">
@@ -206,15 +245,23 @@ export function WalletVisualCard({
           </div>
 
           <div className="flex flex-col items-end gap-1 shrink-0">
-            <span
-              className="font-mono text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border"
-              style={{
-                backgroundColor: subtleOverlay,
-                borderColor: pillBorder,
-              }}
-            >
-              {wallet.currency}
-            </span>
+            <div className="flex items-center gap-1.5">
+              {isBank && BadgeIcon && (
+                <Wifi
+                  className="h-3.5 w-3.5 rotate-90 opacity-75 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span
+                className="font-mono text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border"
+                style={{
+                  backgroundColor: subtleOverlay,
+                  borderColor: pillBorder,
+                }}
+              >
+                {wallet.currency}
+              </span>
+            </div>
             {wallet.is_archived && (
               <span
                 className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
