@@ -40,6 +40,7 @@ import { CategoryDonutWidget } from './widgets/CategoryDonutWidget';
 import { GamificationStreakWidget } from './widgets/GamificationStreakWidget';
 import { IncomeExpenseWidget } from './widgets/IncomeExpenseWidget';
 import { RecentTransactionsWidget } from './widgets/RecentTransactionsWidget';
+import { UpcomingBillsWidget } from './widgets/UpcomingBillsWidget';
 import { WalletCardsWidget } from './widgets/WalletCardsWidget';
 
 interface HomeDashboardCache {
@@ -330,6 +331,13 @@ export function HomePage() {
         ) : null;
       case 'recent_transactions':
         return <RecentTransactionsWidget transactions={transactions} />;
+      case 'upcoming_bills':
+        return (
+          <UpcomingBillsWidget
+            subscriptions={subscriptions}
+            debts={debts}
+          />
+        );
     }
   };
 

@@ -58,7 +58,8 @@ export type HomeWidgetId =
   | 'income_expense_chart'
   | 'category_donut'
   | 'gamification_streak'
-  | 'recent_transactions';
+  | 'recent_transactions'
+  | 'upcoming_bills';
 
 export interface HomeWidgetConfig {
   id: HomeWidgetId;
@@ -74,6 +75,7 @@ export const DEFAULT_HOME_WIDGETS: HomeWidgetConfig[] = [
   { id: 'gamification_streak', visible: false, order: 4 },
   { id: 'income_expense_chart', visible: false, order: 5 },
   { id: 'category_donut', visible: false, order: 6 },
+  { id: 'upcoming_bills', visible: false, order: 7 },
 ];
 
 // ============================================================================

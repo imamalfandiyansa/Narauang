@@ -16,6 +16,7 @@ export const HOME_WIDGET_HEIGHT_WEIGHTS: Record<HomeWidgetId, number> = {
   cashflow_calendar: 3.2,
   income_expense_chart: 2.2,
   recent_transactions: 2.2,
+  upcoming_bills: 2.0,
   category_donut: 1.8,
   balance_summary: 1.3,
   wallet_cards: 1.3,

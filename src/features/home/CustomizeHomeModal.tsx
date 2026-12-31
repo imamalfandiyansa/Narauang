@@ -68,6 +68,11 @@ const WIDGET_METADATA: Record<
     title: 'Transaksi Terbaru',
     description: 'Daftar 5 transaksi terakhir secara ringkas.',
   },
+  upcoming_bills: {
+    title: 'Tagihan & Jatuh Tempo',
+    description:
+      'Pantau jadwal langganan dan jatuh tempo hutang/piutang terdekat.',
+  },
 };
 
 function SortableWidgetRow({
