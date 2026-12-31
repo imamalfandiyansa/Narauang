@@ -155,10 +155,19 @@ function buildTransactionFields(dto: CreateTransactionDTO): {
   };
 }
 
+function normalizeDemoTransaction(tx: Transaction): Transaction {
+  const subscriptionId = tx.subscription_id ?? tx.subscriptionId ?? null;
+  return {
+    ...tx,
+    subscription_id: subscriptionId,
+    subscriptionId,
+  };
+}
+
 export class DemoTransactionRepo implements ITransactionRepository {
   async getList(filter?: TransactionFilter): Promise<Transaction[]> {
     const db = loadDemoDatabase();
-    let results = db.transactions.slice();
+    let results = db.transactions.map(normalizeDemoTransaction);
 
     if (filter?.startDate) {
       results = results.filter(
@@ -203,7 +212,8 @@ export class DemoTransactionRepo implements ITransactionRepository {
 
   async getById(id: string): Promise<Transaction | null> {
     const db = loadDemoDatabase();
-    return db.transactions.find((tx) => tx.id === id) ?? null;
+    const found = db.transactions.find((tx) => tx.id === id);
+    return found ? normalizeDemoTransaction(found) : null;
   }
 
   async create(dto: CreateTransactionDTO): Promise<Transaction> {
@@ -216,6 +226,8 @@ export class DemoTransactionRepo implements ITransactionRepository {
       id: generateDemoId('tx'),
       user_id: DEMO_USER_ID,
       ...fields,
+      subscription_id: null,
+      subscriptionId: null,
       created_at: now,
       updated_at: now,
     };

@@ -159,6 +159,11 @@ export class DemoWalletRepo implements IWalletRepository {
         payment.wallet_id = null;
       }
     }
+    for (const sub of db.subscriptions) {
+      if (sub.wallet_id === id) {
+        sub.wallet_id = null;
+      }
+    }
 
     db.wallets = db.wallets.filter((w) => w.id !== id);
     saveDemoDatabase(db);

@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { ArrowLeftRight, Pencil, ReceiptText, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Pencil, ReceiptText, Repeat, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, CategoryIcon } from '../../components/ui';
 import { formatCurrency } from '../../lib/currency';
 import { formatDisplayDate } from '../../lib/date';
@@ -96,6 +96,7 @@ function TransactionRow({
     : tx.category?.name ?? 'Tanpa Kategori';
 
   const parentLabel = !isTransfer ? tx.parent_category?.name : null;
+  const isFromSubscription = Boolean(tx.subscriptionId || tx.subscription_id);
 
   // Tata letak 2 baris ergonomis untuk panel ringkas (seperti DayTransactionsPanel & Home)
   // agar nama kategori selalu terbaca utuh tanpa cepat terpotong
@@ -151,6 +152,15 @@ function TransactionRow({
                 className="px-1.5 py-0 text-[10px]"
               >
                 {sourceCurrency}→{destCurrency}
+              </Badge>
+            )}
+            {isFromSubscription && (
+              <Badge
+                variant="subscription"
+                className="px-1.5 py-0 text-[10px]"
+              >
+                <Repeat className="h-2.5 w-2.5" aria-hidden="true" />
+                Langganan
               </Badge>
             )}
             {!isTransfer && tx.note && <span aria-hidden="true">·</span>}
@@ -237,6 +247,15 @@ function TransactionRow({
                 className="px-1.5 py-0 text-[10px]"
               >
                 {sourceCurrency}→{destCurrency}
+              </Badge>
+            )}
+            {isFromSubscription && (
+              <Badge
+                variant="subscription"
+                className="px-1.5 py-0 text-[10px]"
+              >
+                <Repeat className="h-2.5 w-2.5" aria-hidden="true" />
+                Langganan
               </Badge>
             )}
           </div>

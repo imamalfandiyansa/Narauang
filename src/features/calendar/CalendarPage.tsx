@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Repeat, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useToast } from '../../app/ToastProvider';
 import { Badge, Button, Card, Modal } from '../../components/ui';
 import {
@@ -18,6 +19,7 @@ import {
 import { getPageCache, setPageCache } from '../../lib/pageCache';
 import { useRepository } from '../../repositories/RepositoryContext';
 import { buildCalendarDebtEventsMap } from '../../services/debtService';
+import { buildCalendarSubscriptionsMap } from '../../services/subscriptionService';
 import {
   buildCalendarDaySummaries,
   deleteTransaction,
@@ -28,6 +30,7 @@ import type {
   AnalyticsCurrencyFilter,
   DailyCheckin,
   Debt,
+  Subscription,
   TransactionWithRelations,
 } from '../../types';
 import { useAuth } from '../auth/AuthContext';
@@ -39,6 +42,7 @@ interface CalendarMonthCache {
   transactions: TransactionWithRelations[];
   checkins: DailyCheckin[];
   debts: Debt[];
+  subscriptions: Subscription[];
   usdToIdrRate: number;
 }
 
@@ -85,6 +89,9 @@ export function CalendarPage() {
     () => initialCached?.checkins ?? [],
   );
   const [debts, setDebts] = useState<Debt[]>(() => initialCached?.debts ?? []);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>(
+    () => initialCached?.subscriptions ?? [],
+  );
   const [usdToIdrRate, setUsdToIdrRate] = useState<number>(
     () => initialCached?.usdToIdrRate ?? DEFAULT_USD_TO_IDR_RATE,
   );
@@ -111,29 +118,33 @@ export function CalendarPage() {
       }
       setErrorMessage(null);
       try {
-        const [txResult, monthCheckins, prefs, debtList] = await Promise.all([
-          fetchTransactionsWithRelations(repository, {
-            startDate: visibleGridBounds.startDate,
-            endDate: visibleGridBounds.endDate,
-          }),
-          repository.gamification.getCheckins({
-            startDate: visibleGridBounds.startDate,
-            endDate: visibleGridBounds.endDate,
-          }),
-          repository.preferences.get(),
-          repository.debts.listDebts(),
-        ]);
+        const [txResult, monthCheckins, prefs, debtList, subscriptionList] =
+          await Promise.all([
+            fetchTransactionsWithRelations(repository, {
+              startDate: visibleGridBounds.startDate,
+              endDate: visibleGridBounds.endDate,
+            }),
+            repository.gamification.getCheckins({
+              startDate: visibleGridBounds.startDate,
+              endDate: visibleGridBounds.endDate,
+            }),
+            repository.preferences.get(),
+            repository.debts.listDebts(),
+            repository.subscriptions.list(),
+          ]);
 
         const rate = prefs.usd_to_idr_rate || DEFAULT_USD_TO_IDR_RATE;
         setTransactions(txResult.items);
         setCheckins(monthCheckins);
         setDebts(debtList);
+        setSubscriptions(subscriptionList);
         setUsdToIdrRate(rate);
         hasLoadedOnceRef.current = true;
         setPageCache<CalendarMonthCache>(cacheScope, monthCacheKey, {
           transactions: txResult.items,
           checkins: monthCheckins,
           debts: debtList,
+          subscriptions: subscriptionList,
           usdToIdrRate: rate,
         });
       } catch (err) {
@@ -164,6 +175,7 @@ export function CalendarPage() {
         domain === 'wallets' ||
         domain === 'categories' ||
         domain === 'debts' ||
+        domain === 'subscriptions' ||
         domain === 'all'
       ) {
         void loadCalendarData({ silent: true });
@@ -179,6 +191,21 @@ export function CalendarPage() {
   const selectedDayDebtEvents = useMemo(
     () => debtEventsByDate.get(selectedDate) ?? [],
     [debtEventsByDate, selectedDate],
+  );
+
+  const subscriptionsByDate = useMemo(
+    () => buildCalendarSubscriptionsMap(subscriptions),
+    [subscriptions],
+  );
+
+  const selectedDaySubscriptions = useMemo(
+    () => subscriptionsByDate.get(selectedDate) ?? [],
+    [subscriptionsByDate, selectedDate],
+  );
+
+  const activeSubscriptionCount = useMemo(
+    () => subscriptions.filter((sub) => sub.status === 'active').length,
+    [subscriptions],
   );
 
   const daySummaries = useMemo(
@@ -325,11 +352,33 @@ export function CalendarPage() {
           })}
         </div>
 
-        {currencyFilter === 'COMBINED_IDR' && (
-          <Badge variant="transfer" mono>
-            {formatExchangeRate(usdToIdrRate)}
-          </Badge>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {currencyFilter === 'COMBINED_IDR' && (
+            <Badge variant="transfer" mono>
+              {formatExchangeRate(usdToIdrRate)}
+            </Badge>
+          )}
+
+          <Link
+            to="/transactions?tab=subscriptions"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-surface border border-border-subtle hover:border-border-strong hover:bg-surface-elevated text-xs font-semibold text-primary transition-all"
+          >
+            <Repeat
+              className="h-3.5 w-3.5 text-subscription shrink-0"
+              aria-hidden="true"
+            />
+            <span>Langganan</span>
+            {activeSubscriptionCount > 0 && (
+              <span className="font-numeric text-[11px] px-1.5 rounded-full bg-subscription-soft text-subscription">
+                {activeSubscriptionCount}
+              </span>
+            )}
+            <ArrowRight
+              className="h-3 w-3 text-muted shrink-0"
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
       </div>
 
       {/* Ringkasan Bulanan */}
@@ -394,6 +443,7 @@ export function CalendarPage() {
             selectedDate={selectedDate}
             daySummaries={daySummaries}
             debtEventsByDate={debtEventsByDate}
+            subscriptionsByDate={subscriptionsByDate}
             currencyDisplay={displayCurrency}
             onSelectDate={handleSelectDate}
             onNavigatePrev={handlePrevMonth}
@@ -407,6 +457,7 @@ export function CalendarPage() {
             selectedDate={selectedDate}
             transactions={selectedDayTransactions}
             debtEvents={selectedDayDebtEvents}
+            subscriptionEvents={selectedDaySubscriptions}
             daySummary={daySummaries.get(selectedDate)}
             currencyFilter={currencyFilter}
             isLoading={isLoading}

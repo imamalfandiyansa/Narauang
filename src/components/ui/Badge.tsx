@@ -7,6 +7,7 @@ export type BadgeVariant =
   | 'transfer'
   | 'streak'
   | 'debt'
+  | 'subscription'
   | 'accent';
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -22,6 +23,8 @@ const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   transfer: 'bg-transfer-soft text-transfer',
   streak: 'bg-streak-soft text-streak border border-streak/40',
   debt: 'bg-debt-soft text-debt border border-debt/35',
+  subscription:
+    'bg-subscription-soft text-subscription border border-subscription/35',
   accent: 'bg-accent-soft text-accent border border-accent/30',
 };
 

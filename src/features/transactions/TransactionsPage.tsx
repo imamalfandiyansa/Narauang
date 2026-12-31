@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   Plus,
+  ReceiptText,
+  Repeat,
   RotateCcw,
   Search,
   Trash2,
@@ -15,6 +19,8 @@ import {
   CustomSelect,
   Input,
   Modal,
+  PageTransition,
+  SPRING_SNAPPY,
   type CustomSelectOption,
 } from '../../components/ui';
 import { formatCurrency, formatIDR, formatUSD } from '../../lib/currency';
@@ -31,8 +37,11 @@ import type {
   Wallet,
 } from '../../types';
 import { useAuth } from '../auth/AuthContext';
+import { SubscriptionsSection } from '../subscriptions/SubscriptionsSection';
 import { TransactionFormModal } from './TransactionFormModal';
 import { TransactionList } from './TransactionList';
+
+type TransactionsPageTab = 'history' | 'subscriptions';
 
 interface TransactionsPageCache {
   items: TransactionWithRelations[];
@@ -52,6 +61,10 @@ export function TransactionsPage() {
   const repository = useRepository();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const activeTab: TransactionsPageTab =
+    searchParams.get('tab') === 'subscriptions' ? 'subscriptions' : 'history';
 
   const cacheScope = `${repository.mode}:${user?.id ?? 'anon'}`;
   const initialCached = getPageCache<TransactionsPageCache>(
@@ -137,12 +150,21 @@ export function TransactionsPage() {
         domain === 'transactions' ||
         domain === 'wallets' ||
         domain === 'categories' ||
+        domain === 'subscriptions' ||
         domain === 'all'
       ) {
         void loadTransactions({ silent: true });
       }
     });
   }, [loadTransactions]);
+
+  const handleSelectTab = (nextTab: TransactionsPageTab) => {
+    if (nextTab === 'subscriptions') {
+      setSearchParams({ tab: 'subscriptions' }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
 
   // Pencarian teks kaya di client: cocokkan catatan, nama kategori, kategori induk, & nama dompet
   const filteredTransactions = useMemo(() => {
@@ -265,11 +287,78 @@ export function TransactionsPage() {
           Transaksi
         </h1>
         <p className="text-xs sm:text-sm text-secondary mt-0.5">
-          Riwayat pemasukan, pengeluaran, dan transfer antar dompet IDR &amp;
-          USD.
+          Riwayat pemasukan, pengeluaran, transfer antar dompet, serta jadwal
+          langganan berkala IDR &amp; USD.
         </p>
       </div>
 
+      {/* Tab Bar Sliding Pill: Riwayat Transaksi vs Langganan */}
+      <div
+        role="tablist"
+        aria-label="Bagian halaman transaksi"
+        className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-surface-elevated border border-border-subtle"
+      >
+        <button
+          role="tab"
+          type="button"
+          aria-selected={activeTab === 'history'}
+          onClick={() => handleSelectTab('history')}
+          className={[
+            'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer',
+            activeTab === 'history'
+              ? 'text-primary font-semibold'
+              : 'text-secondary hover:text-primary font-medium',
+          ].join(' ')}
+        >
+          {activeTab === 'history' && (
+            <motion.span
+              layoutId="transactions-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+            />
+          )}
+          <ReceiptText
+            className="relative z-10 h-3.5 w-3.5"
+            aria-hidden="true"
+          />
+          <span className="relative z-10">Riwayat Transaksi</span>
+        </button>
+
+        <button
+          role="tab"
+          type="button"
+          aria-selected={activeTab === 'subscriptions'}
+          onClick={() => handleSelectTab('subscriptions')}
+          className={[
+            'relative px-4 py-1.5 rounded-full text-xs sm:text-sm transition-colors inline-flex items-center gap-2 cursor-pointer',
+            activeTab === 'subscriptions'
+              ? 'text-primary font-semibold'
+              : 'text-secondary hover:text-primary font-medium',
+          ].join(' ')}
+        >
+          {activeTab === 'subscriptions' && (
+            <motion.span
+              layoutId="transactions-tab-pill"
+              transition={SPRING_SNAPPY}
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-surface border-[length:var(--card-border-width)] border-border-strong shadow-[var(--shadow-neo)]"
+            />
+          )}
+          <Repeat
+            className="relative z-10 h-3.5 w-3.5"
+            aria-hidden="true"
+          />
+          <span className="relative z-10">Langganan</span>
+        </button>
+      </div>
+
+      {activeTab === 'subscriptions' ? (
+        <PageTransition key="transactions-tab-subscriptions">
+          <SubscriptionsSection initialWallets={wallets} />
+        </PageTransition>
+      ) : (
+        <PageTransition key="transactions-tab-history" className="space-y-5">
       {/* Panel Pencarian & Filter */}
       <Card variant="default" padding="sm" className="space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
@@ -463,6 +552,8 @@ export function TransactionsPage() {
           )
         }
       />
+        </PageTransition>
+      )}
 
       {/* Modal Tambah / Edit Transaksi */}
       <TransactionFormModal

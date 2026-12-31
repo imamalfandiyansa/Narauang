@@ -62,6 +62,8 @@
   --semantic-streak-soft: #FEF3C7;
   --semantic-debt: #7C3AED;
   --semantic-debt-soft: #EDE9FE;
+  --semantic-subscription: #0891B2;
+  --semantic-subscription-soft: #CFFAFE;
 
   /* Danger Action Button (WCAG AA+ contrast in Light & Dark Mode) */
   --danger-bg: #D94848;
@@ -124,6 +126,8 @@
   --semantic-streak-soft: rgba(251, 191, 36, 0.16);
   --semantic-debt: #A78BFA;
   --semantic-debt-soft: rgba(167, 139, 250, 0.16);
+  --semantic-subscription: #22D3EE;
+  --semantic-subscription-soft: rgba(34, 211, 238, 0.16);
 
   /* Danger Action Button (High-contrast #DC2626 + #FFFFFF in Dark Mode) */
   --danger-bg: #DC2626;
@@ -168,6 +172,8 @@
   --color-streak-soft: var(--semantic-streak-soft);
   --color-debt: var(--semantic-debt);
   --color-debt-soft: var(--semantic-debt-soft);
+  --color-subscription: var(--semantic-subscription);
+  --color-subscription-soft: var(--semantic-subscription-soft);
 
   --color-danger: var(--danger-bg);
   --color-danger-hover: var(--danger-bg-hover);

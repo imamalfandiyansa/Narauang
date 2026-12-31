@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Repeat, ShieldCheck } from 'lucide-react';
 import { Button, Card } from '../../components/ui';
 import {
   formatMonthYear,
@@ -14,6 +14,7 @@ import type {
   CalendarDaySummary,
   CalendarDebtEvent,
   CurrencyCode,
+  Subscription,
 } from '../../types';
 
 export interface CashflowCalendarProps {
@@ -22,6 +23,7 @@ export interface CashflowCalendarProps {
   selectedDate: string; // 'YYYY-MM-DD'
   daySummaries: Map<string, CalendarDaySummary>;
   debtEventsByDate?: Map<string, CalendarDebtEvent[]>;
+  subscriptionsByDate?: Map<string, Subscription[]>;
   currencyDisplay: CurrencyCode;
   onSelectDate: (date: string) => void;
   onNavigatePrev: () => void;
@@ -65,6 +67,7 @@ export function CashflowCalendar({
   selectedDate,
   daySummaries,
   debtEventsByDate,
+  subscriptionsByDate,
   currencyDisplay,
   onSelectDate,
   onNavigatePrev,
@@ -160,6 +163,8 @@ export function CashflowCalendar({
             const isNoSpend = Boolean(summary?.isNoSpendDay);
             const dayDebtEvents = debtEventsByDate?.get(dateStr) ?? [];
             const hasDebtEvent = dayDebtEvents.length > 0;
+            const daySubs = subscriptionsByDate?.get(dateStr) ?? [];
+            const hasSubscription = daySubs.length > 0;
 
             return (
               <button
@@ -222,6 +227,12 @@ export function CashflowCalendar({
                       aria-hidden="true"
                     />
                   )}
+                  {hasSubscription && (
+                    <Repeat
+                      className="h-2.5 w-2.5 text-subscription shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
                 </div>
 
                 {/* Nominal ringkas pada layar sm ke atas */}
@@ -257,6 +268,8 @@ export function CashflowCalendar({
             const dayDebtEvents = debtEventsByDate?.get(cell.date) ?? [];
             const hasDebtEvent = dayDebtEvents.length > 0;
             const hasDueDate = dayDebtEvents.some((ev) => ev.isDueDate);
+            const daySubs = subscriptionsByDate?.get(cell.date) ?? [];
+            const hasSubscription = daySubs.length > 0;
 
             return (
               <button
@@ -292,6 +305,14 @@ export function CashflowCalendar({
                   </span>
 
                   <div className="inline-flex items-center gap-1 shrink-0">
+                    {hasSubscription && (
+                      <span
+                        title={`Jadwal langganan: ${daySubs.map((s) => s.name).join(', ')}`}
+                        className="hidden md:inline-flex items-center text-subscription"
+                      >
+                        <Repeat className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                    )}
                     {hasDebtEvent && (
                       <span
                         title={
@@ -340,10 +361,17 @@ export function CashflowCalendar({
                       aria-hidden="true"
                     />
                   )}
+                  {hasSubscription && (
+                    <Repeat
+                      className="h-2.5 w-2.5 text-subscription shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
                   {!hasIncome &&
                     !hasExpense &&
                     !isNoSpend &&
                     !hasDebtEvent &&
+                    !hasSubscription &&
                     hasActivity && (
                       <span
                         className="w-1.5 h-1.5 rounded-full bg-transfer"
@@ -383,6 +411,21 @@ export function CashflowCalendar({
                         {hasDueDate ? 'Jatuh Tempo' : 'Hutang/Piutang'}
                       </span>
                     )}
+                  {!hasIncome &&
+                    !hasExpense &&
+                    !isNoSpend &&
+                    !hasActivity &&
+                    !hasDebtEvent &&
+                    hasSubscription && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-subscription leading-tight truncate">
+                        <Repeat className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {daySubs.length === 1
+                            ? daySubs[0].name
+                            : `${daySubs.length} Langganan`}
+                        </span>
+                      </span>
+                    )}
                 </div>
               </button>
             );
@@ -411,6 +454,10 @@ export function CashflowCalendar({
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-debt" aria-hidden="true" />
           Hutang / Jatuh Tempo
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Repeat className="h-3 w-3 text-subscription" aria-hidden="true" />
+          Tagihan Langganan
         </span>
       </div>
       </div>

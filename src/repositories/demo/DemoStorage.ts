@@ -1,5 +1,6 @@
 import {
   createCleanDemoAccountData,
+  createDefaultDemoSubscriptions,
   createDemoSeedData,
   type DemoDatabaseState,
 } from '../../lib/demoSeed';
@@ -44,12 +45,25 @@ export function loadDemoDatabase(): DemoDatabaseState {
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (isValidDemoState(parsed)) {
-        // Migrasi halus untuk state demo lama yang belum memiliki array debts & debt_payments
+        // Migrasi halus untuk state demo lama yang belum memiliki array debts, debt_payments, atau subscriptions
         if (!Array.isArray(parsed.debts)) {
           parsed.debts = [];
         }
         if (!Array.isArray(parsed.debt_payments)) {
           parsed.debt_payments = [];
+        }
+        if (!Array.isArray(parsed.subscriptions)) {
+          const hasSeededDemoData =
+            parsed.transactions.length > 0 || parsed.debts.length > 0;
+          parsed.subscriptions = hasSeededDemoData
+            ? createDefaultDemoSubscriptions(
+                undefined,
+                undefined,
+                parsed.wallets,
+                parsed.categories,
+              )
+            : [];
+          saveDemoDatabase(parsed);
         }
         return parsed;
       }

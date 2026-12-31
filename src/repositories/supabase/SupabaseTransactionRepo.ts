@@ -18,11 +18,13 @@ interface TransactionRow {
   destination_amount: string | number | null;
   transaction_date: string;
   note: string | null;
+  subscription_id?: string | null;
   created_at: string;
   updated_at: string;
 }
 
 function mapTransactionRow(row: TransactionRow): Transaction {
+  const subscriptionId = row.subscription_id ?? null;
   return {
     id: row.id,
     user_id: row.user_id,
@@ -37,6 +39,8 @@ function mapTransactionRow(row: TransactionRow): Transaction {
         : Number(row.destination_amount),
     transaction_date: row.transaction_date,
     note: row.note,
+    subscription_id: subscriptionId,
+    subscriptionId,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };

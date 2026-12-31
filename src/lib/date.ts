@@ -75,6 +75,10 @@ export function addMonths(dateInput: string | Date, months: number): string {
   return toLocalDateString(date);
 }
 
+export function addYears(dateInput: string | Date, years: number): string {
+  return addMonths(dateInput, years * 12);
+}
+
 /**
  * Mengembalikan rentang 1 minggu (Senin–Minggu) yang memuat referenceDate.
  */
@@ -181,6 +185,23 @@ export function formatShortDate(
   return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: 'short',
+  }).format(date);
+}
+
+export function formatCompactDate(
+  dateStr: string,
+  referenceDate?: string,
+  locale: string = 'id-ID',
+): string {
+  const date = parseLocalDate(dateStr);
+  const includeYear =
+    Boolean(referenceDate) &&
+    parseLocalDate(referenceDate!).getFullYear() !== date.getFullYear();
+
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(includeYear ? { year: 'numeric' } : {}),
   }).format(date);
 }
 

@@ -98,6 +98,7 @@ export function WalletsPage() {
         domain === 'transactions' ||
         domain === 'wallets' ||
         domain === 'debts' ||
+        domain === 'subscriptions' ||
         domain === 'all'
       ) {
         void loadWallets({ silent: true });

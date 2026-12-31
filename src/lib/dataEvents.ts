@@ -5,6 +5,7 @@ export type DataEventDomain =
   | 'preferences'
   | 'gamification'
   | 'debts'
+  | 'subscriptions'
   | 'all';
 
 type DataEventListener = (domain: DataEventDomain) => void;

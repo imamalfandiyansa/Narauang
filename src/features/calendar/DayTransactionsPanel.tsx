@@ -1,13 +1,25 @@
-import { ArrowRight, CalendarClock, HandCoins, Plus, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarClock,
+  HandCoins,
+  Plus,
+  Repeat,
+  ShieldCheck,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Card } from '../../components/ui';
 import { formatCurrency } from '../../lib/currency';
 import { formatDisplayDate, getTodayDateString } from '../../lib/date';
 import { getDebtRemaining } from '../../services/debtService';
+import {
+  BILLING_CYCLE_LABELS,
+  BILLING_CYCLE_SHORT_SUFFIXES,
+} from '../../services/subscriptionService';
 import type {
   AnalyticsCurrencyFilter,
   CalendarDaySummary,
   CalendarDebtEvent,
+  Subscription,
   TransactionWithRelations,
 } from '../../types';
 import { TransactionList } from '../transactions/TransactionList';
@@ -16,6 +28,7 @@ export interface DayTransactionsPanelProps {
   selectedDate: string; // 'YYYY-MM-DD'
   transactions: TransactionWithRelations[];
   debtEvents?: CalendarDebtEvent[];
+  subscriptionEvents?: Subscription[];
   daySummary?: CalendarDaySummary;
   currencyFilter: AnalyticsCurrencyFilter;
   isLoading?: boolean;
@@ -28,6 +41,7 @@ export function DayTransactionsPanel({
   selectedDate,
   transactions,
   debtEvents = [],
+  subscriptionEvents = [],
   daySummary,
   currencyFilter,
   isLoading = false,
@@ -109,6 +123,93 @@ export function DayTransactionsPanel({
           </p>
         </div>
       </div>
+
+      {/* Blok Ringkas Jadwal Langganan Aktif di Tanggal Terpilih */}
+      {subscriptionEvents.length > 0 && (
+        <div className="rounded-xl bg-subscription-soft/60 border border-subscription/35 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Repeat
+                className="h-4 w-4 text-subscription shrink-0"
+                aria-hidden="true"
+              />
+              <h3 className="text-xs font-bold text-primary truncate">
+                Jadwal Langganan di Tanggal Ini
+              </h3>
+            </div>
+            <Link
+              to="/transactions?tab=subscriptions"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline shrink-0"
+            >
+              <span>Kelola</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="space-y-2">
+            {subscriptionEvents.map((sub) => {
+              const isOverdue = selectedDate < today;
+              const isDueToday = selectedDate === today;
+
+              return (
+                <div
+                  key={sub.id}
+                  className="rounded-lg bg-surface border border-border-subtle px-3 py-2 flex items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-primary truncate">
+                      {sub.name}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1 mt-1">
+                      <Badge
+                        variant="subscription"
+                        className="text-[10px] px-2 py-0"
+                      >
+                        <Repeat className="h-2.5 w-2.5" aria-hidden="true" />
+                        {BILLING_CYCLE_LABELS[sub.billing_cycle]}
+                      </Badge>
+                      {sub.currency === 'USD' && (
+                        <Badge
+                          variant="transfer"
+                          mono
+                          className="text-[10px] px-1.5 py-0"
+                        >
+                          USD
+                        </Badge>
+                      )}
+                      {isOverdue && (
+                        <Badge
+                          variant="expense"
+                          className="text-[10px] px-2 py-0"
+                        >
+                          Terlewat
+                        </Badge>
+                      )}
+                      {isDueToday && (
+                        <Badge
+                          variant="streak"
+                          className="text-[10px] px-2 py-0"
+                        >
+                          Hari ini
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <span className="block text-xs font-bold font-numeric text-primary">
+                      {formatCurrency(sub.amount, sub.currency)}
+                    </span>
+                    <span className="block text-[10px] font-medium text-muted">
+                      {BILLING_CYCLE_SHORT_SUFFIXES[sub.billing_cycle]}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Blok Ringkas Hutang & Piutang di Tanggal Terpilih */}
       {debtEvents.length > 0 && (

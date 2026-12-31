@@ -19,6 +19,10 @@ export type DebtType = 'receivable' | 'payable';
 
 export type DebtStatus = 'open' | 'partial' | 'paid';
 
+export type SubscriptionBillingCycle = 'weekly' | 'monthly' | 'yearly';
+
+export type SubscriptionStatus = 'active' | 'paused';
+
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export type AuthMode = 'supabase' | 'demo';
@@ -115,6 +119,8 @@ export interface Transaction {
   destination_amount: number | null; // Nominal masuk ke destination_wallet_id
   transaction_date: string; // Format 'YYYY-MM-DD'
   note: string | null;
+  subscription_id?: string | null; // Terisi jika dibuat dari pembayaran langganan
+  subscriptionId?: string | null; // Alias camelCase untuk kemudahan konsumsi UI
   created_at: string;
   updated_at: string;
 }
@@ -198,6 +204,23 @@ export interface DebtPayment {
   payment_date: string; // Format 'YYYY-MM-DD'
   note: string | null;
   created_at: string;
+}
+
+export interface Subscription {
+  id: string;
+  user_id: string;
+  name: string;
+  currency: CurrencyCode;
+  amount: number;
+  billing_cycle: SubscriptionBillingCycle;
+  next_billing_date: string; // Format 'YYYY-MM-DD'
+  wallet_id: string | null;
+  category_id: string | null;
+  reminder_days_before: number;
+  status: SubscriptionStatus;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 // ============================================================================
@@ -385,6 +408,45 @@ export interface CreateDebtPaymentInput {
   note?: string | null;
 }
 
+export interface CreateSubscriptionInput {
+  name: string;
+  currency: CurrencyCode;
+  amount: number;
+  billing_cycle: SubscriptionBillingCycle;
+  next_billing_date: string; // 'YYYY-MM-DD'
+  wallet_id?: string | null;
+  category_id?: string | null;
+  reminder_days_before?: number;
+  status?: SubscriptionStatus;
+  note?: string | null;
+}
+
+export interface UpdateSubscriptionInput {
+  name?: string;
+  currency?: CurrencyCode;
+  amount?: number;
+  billing_cycle?: SubscriptionBillingCycle;
+  next_billing_date?: string; // 'YYYY-MM-DD'
+  wallet_id?: string | null;
+  category_id?: string | null;
+  reminder_days_before?: number;
+  status?: SubscriptionStatus;
+  note?: string | null;
+}
+
+export interface RecordSubscriptionPaymentInput {
+  subscription_id: string;
+  wallet_id: string;
+  amount: number;
+  payment_date: string; // 'YYYY-MM-DD'
+  note?: string | null;
+}
+
+export interface RecordSubscriptionPaymentResult {
+  transactionId: string;
+  subscription: Subscription;
+}
+
 // ============================================================================
 // 6. FILTER QUERIES (TRANSAKSI & ANALITIK)
 // ============================================================================
@@ -489,6 +551,19 @@ export interface IDebtRepository {
   deletePayment(id: string): Promise<void>;
 }
 
+export interface ISubscriptionRepo {
+  list(): Promise<Subscription[]>;
+  getById(id: string): Promise<Subscription | null>;
+  create(input: CreateSubscriptionInput): Promise<Subscription>;
+  update(id: string, input: UpdateSubscriptionInput): Promise<Subscription>;
+  delete(id: string): Promise<void>;
+  recordPayment(
+    input: RecordSubscriptionPaymentInput,
+  ): Promise<RecordSubscriptionPaymentResult>;
+}
+
+export type ISubscriptionRepository = ISubscriptionRepo;
+
 /**
  * Kontrak Agregat Utama (Unit of Work / Facade Repository).
  * Baik SupabaseRepository maupun DemoLocalRepository WAJIB mengimplementasikan interface ini.
@@ -501,6 +576,7 @@ export interface INarauangRepository {
   readonly preferences: IPreferencesRepository;
   readonly gamification: IGamificationRepository;
   readonly debts: IDebtRepository;
+  readonly subscriptions: ISubscriptionRepo;
   /** Reset seluruh data akun (dompet, kategori, transaksi, hutang/piutang, gamifikasi, preferensi) ke kondisi awal bersih */
   resetAccountData: () => Promise<void>;
   /** Khusus Mode Demo: mengembalikan data localStorage ke kondisi seed contoh 25 transaksi */

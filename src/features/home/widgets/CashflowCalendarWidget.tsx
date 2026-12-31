@@ -4,6 +4,7 @@ import {
   HandCoins,
   Maximize2,
   Minimize2,
+  Repeat,
   ShieldCheck,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -16,11 +17,13 @@ import {
   getTodayDateString,
 } from '../../../lib/date';
 import { buildCalendarDebtEventsMap } from '../../../services/debtService';
+import { buildCalendarSubscriptionsMap } from '../../../services/subscriptionService';
 import { buildCalendarDaySummaries } from '../../../services/transactionService';
 import type {
   AnalyticsCurrencyFilter,
   DailyCheckin,
   Debt,
+  Subscription,
   TransactionWithRelations,
 } from '../../../types';
 import { CashflowCalendar } from '../../calendar/CashflowCalendar';
@@ -29,6 +32,7 @@ export interface CashflowCalendarWidgetProps {
   transactions: TransactionWithRelations[];
   checkins: DailyCheckin[];
   debts?: Debt[];
+  subscriptions?: Subscription[];
   usdToIdrRate: number;
 }
 
@@ -59,6 +63,7 @@ export function CashflowCalendarWidget({
   transactions,
   checkins,
   debts = [],
+  subscriptions = [],
   usdToIdrRate,
 }: CashflowCalendarWidgetProps) {
   const isDesktop = useIsDesktop();
@@ -89,9 +94,15 @@ export function CashflowCalendarWidget({
     [debts],
   );
 
+  const subscriptionsByDate = useMemo(
+    () => buildCalendarSubscriptionsMap(subscriptions),
+    [subscriptions],
+  );
+
   const displayCurrency = currencyFilter === 'USD' ? 'USD' : 'IDR';
   const selectedSummary = daySummaries.get(selectedDate);
   const selectedDebtEvents = debtEventsByDate.get(selectedDate) ?? [];
+  const selectedSubscriptions = subscriptionsByDate.get(selectedDate) ?? [];
 
   const handlePrev = () => {
     setReferenceDate((prev) =>
@@ -162,6 +173,7 @@ export function CashflowCalendarWidget({
         selectedDate={selectedDate}
         daySummaries={daySummaries}
         debtEventsByDate={debtEventsByDate}
+        subscriptionsByDate={subscriptionsByDate}
         currencyDisplay={displayCurrency}
         onSelectDate={setSelectedDate}
         onNavigatePrev={handlePrev}
@@ -207,6 +219,20 @@ export function CashflowCalendarWidget({
               >
                 <HandCoins className="h-3 w-3" />
                 {selectedDebtEvents.length} Hutang/Jatuh Tempo
+              </Badge>
+            </Link>
+          )}
+          {selectedSubscriptions.length > 0 && (
+            <Link
+              to="/transactions?tab=subscriptions"
+              className="inline-flex"
+            >
+              <Badge
+                variant="subscription"
+                className="text-[10px] px-2 py-0 hover:opacity-90 transition-opacity"
+              >
+                <Repeat className="h-3 w-3" />
+                {selectedSubscriptions.length} Langganan
               </Badge>
             </Link>
           )}

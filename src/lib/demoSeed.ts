@@ -8,6 +8,7 @@ import {
   type Debt,
   type DebtPayment,
   type GamificationProfile,
+  type Subscription,
   type Transaction,
   type UserBadge,
   type UserPreferences,
@@ -23,6 +24,7 @@ export interface DemoDatabaseState {
   transactions: Transaction[];
   debts: Debt[];
   debt_payments: DebtPayment[];
+  subscriptions: Subscription[];
   preferences: UserPreferences;
   gamificationProfile: GamificationProfile;
   dailyCheckins: DailyCheckin[];
@@ -309,12 +311,74 @@ export function createCleanDemoAccountData(): DemoDatabaseState {
     transactions: [],
     debts: [],
     debt_payments: [],
+    subscriptions: [],
     preferences,
     gamificationProfile,
     dailyCheckins: [],
     badgeDefinitions: DEFAULT_BADGE_DEFINITIONS.map((b) => ({ ...b })),
     userBadges: [],
   };
+}
+
+export function createDefaultDemoSubscriptions(
+  today: string = getTodayDateString(),
+  nowIso: string = new Date().toISOString(),
+  wallets?: Wallet[],
+  categories?: Category[],
+): Subscription[] {
+  const idrWalletId =
+    wallets?.find((w) => w.id === 'demo-wallet-bank' && !w.is_archived)?.id ??
+    wallets?.find((w) => w.currency === 'IDR' && !w.is_archived)?.id ??
+    null;
+
+  const usdWalletId =
+    wallets?.find((w) => w.id === 'demo-wallet-usd' && !w.is_archived)?.id ??
+    wallets?.find((w) => w.currency === 'USD' && !w.is_archived)?.id ??
+    null;
+
+  const subsCategoryId =
+    categories?.find((c) => c.id === 'cat-bills-subs')?.id ??
+    categories?.find(
+      (c) =>
+        c.type === 'expense' &&
+        c.name.trim().toLowerCase() === 'langganan digital',
+    )?.id ??
+    null;
+
+  return [
+    {
+      id: 'demo-sub-1',
+      user_id: DEMO_USER_ID,
+      name: 'Spotify Premium',
+      currency: 'IDR',
+      amount: 54_990,
+      billing_cycle: 'monthly',
+      next_billing_date: addDays(today, 2),
+      wallet_id: idrWalletId,
+      category_id: subsCategoryId,
+      reminder_days_before: 3,
+      status: 'active',
+      note: 'Paket Individual bulanan',
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+    {
+      id: 'demo-sub-2',
+      user_id: DEMO_USER_ID,
+      name: 'ChatGPT Plus',
+      currency: 'USD',
+      amount: 20,
+      billing_cycle: 'monthly',
+      next_billing_date: addDays(today, 5),
+      wallet_id: usdWalletId,
+      category_id: subsCategoryId,
+      reminder_days_before: 3,
+      status: 'active',
+      note: 'Asisten AI untuk produktivitas harian',
+      created_at: nowIso,
+      updated_at: nowIso,
+    },
+  ];
 }
 
 export function createDemoSeedData(): DemoDatabaseState {
@@ -816,6 +880,13 @@ export function createDemoSeedData(): DemoDatabaseState {
     updated_at: nowIso,
   };
 
+  const subscriptions = createDefaultDemoSubscriptions(
+    today,
+    nowIso,
+    wallets,
+    categories,
+  );
+
   return {
     version: 1,
     wallets,
@@ -823,6 +894,7 @@ export function createDemoSeedData(): DemoDatabaseState {
     transactions,
     debts,
     debt_payments,
+    subscriptions,
     preferences,
     gamificationProfile,
     dailyCheckins,

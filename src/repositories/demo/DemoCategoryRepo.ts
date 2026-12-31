@@ -102,11 +102,16 @@ export class DemoCategoryRepo implements ICategoryRepository {
       }
     }
 
-    // Identik dengan ON DELETE SET NULL pada transactions.category_id
+    // Identik dengan ON DELETE SET NULL pada transactions.category_id & subscriptions.category_id
     db.transactions = db.transactions.map((tx) =>
       tx.category_id && idsToDelete.has(tx.category_id)
         ? { ...tx, category_id: null }
         : tx,
+    );
+    db.subscriptions = db.subscriptions.map((sub) =>
+      sub.category_id && idsToDelete.has(sub.category_id)
+        ? { ...sub, category_id: null }
+        : sub,
     );
 
     db.categories = db.categories.filter((c) => !idsToDelete.has(c.id));

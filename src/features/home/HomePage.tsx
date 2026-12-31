@@ -26,6 +26,7 @@ import type {
   Debt,
   HomeWidgetConfig,
   HomeWidgetId,
+  Subscription,
   TransactionWithRelations,
   UserPreferences,
   Wallet,
@@ -45,6 +46,7 @@ interface HomeDashboardCache {
   wallets: Wallet[];
   transactions: TransactionWithRelations[];
   debts: Debt[];
+  subscriptions: Subscription[];
   preferences: UserPreferences;
   gamification: GamificationOverview;
 }
@@ -82,6 +84,9 @@ export function HomePage() {
     () => initialCached?.transactions ?? [],
   );
   const [debts, setDebts] = useState<Debt[]>(() => initialCached?.debts ?? []);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>(
+    () => initialCached?.subscriptions ?? [],
+  );
   const [preferences, setPreferences] = useState<UserPreferences | null>(
     () => initialCached?.preferences ?? null,
   );
@@ -107,16 +112,19 @@ export function HomePage() {
       }
       setErrorMessage(null);
       try {
-        const [txResult, prefs, gami, debtList] = await Promise.all([
-          fetchTransactionsWithRelations(repository),
-          repository.preferences.get(),
-          fetchGamificationOverview(repository),
-          repository.debts.listDebts(),
-        ]);
+        const [txResult, prefs, gami, debtList, subscriptionList] =
+          await Promise.all([
+            fetchTransactionsWithRelations(repository),
+            repository.preferences.get(),
+            fetchGamificationOverview(repository),
+            repository.debts.listDebts(),
+            repository.subscriptions.list(),
+          ]);
 
         setWallets(txResult.wallets);
         setTransactions(txResult.items);
         setDebts(debtList);
+        setSubscriptions(subscriptionList);
         setPreferences(prefs);
         setGamification(gami);
         hasLoadedOnceRef.current = true;
@@ -124,6 +132,7 @@ export function HomePage() {
           wallets: txResult.wallets,
           transactions: txResult.items,
           debts: debtList,
+          subscriptions: subscriptionList,
           preferences: prefs,
           gamification: gami,
         });
@@ -288,6 +297,7 @@ export function HomePage() {
             transactions={transactions}
             checkins={gamification?.checkins ?? []}
             debts={debts}
+            subscriptions={subscriptions}
             usdToIdrRate={usdToIdrRate}
           />
         );
