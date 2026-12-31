@@ -443,7 +443,6 @@ export function WalletsPage() {
             <StaggerItem key={wallet.id} index={idx}>
               <WalletVisualCard
                 wallet={wallet}
-                showInitialBalance
                 footer={
                   <div className="flex items-center justify-between gap-2">
                     <Button

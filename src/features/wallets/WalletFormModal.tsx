@@ -98,7 +98,7 @@ export function WalletFormModal({
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState<CurrencyCode>('IDR');
   const [type, setType] = useState<WalletType>('bank');
-  const [initialBalance, setInitialBalance] = useState<number | null>(0);
+  const [availableBalance, setAvailableBalance] = useState<number | null>(0);
   const [icon, setIcon] = useState<string>('landmark');
   const [color, setColor] = useState<string>('#0E7C52');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -118,7 +118,7 @@ export function WalletFormModal({
       setName(wallet.name);
       setCurrency(wallet.currency);
       setType(wallet.type);
-      setInitialBalance(wallet.initial_balance);
+      setAvailableBalance(wallet.current_balance);
       setIcon(wallet.icon);
       setColor(wallet.color);
     } else {
@@ -126,7 +126,7 @@ export function WalletFormModal({
       setName('');
       setCurrency('IDR');
       setType('bank');
-      setInitialBalance(0);
+      setAvailableBalance(0);
       setIcon('landmark');
       setColor('#0E7C52');
     }
@@ -158,8 +158,8 @@ export function WalletFormModal({
   };
 
   const previewBalance =
-    initialBalance !== null && Number.isFinite(initialBalance)
-      ? initialBalance
+    availableBalance !== null && Number.isFinite(availableBalance)
+      ? availableBalance
       : 0;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -172,14 +172,24 @@ export function WalletFormModal({
       return;
     }
 
-    const safeInitialBalance =
-      initialBalance !== null && Number.isFinite(initialBalance)
-        ? initialBalance
+    const targetBalance =
+      availableBalance !== null && Number.isFinite(availableBalance)
+        ? availableBalance
         : 0;
 
     setIsSubmitting(true);
     try {
       if (wallet) {
+        const newInitialBalance =
+          targetBalance === wallet.current_balance
+            ? wallet.initial_balance
+            : Number(
+                (
+                  wallet.initial_balance +
+                  (targetBalance - wallet.current_balance)
+                ).toFixed(2),
+              );
+
         await onSubmit({
           mode: 'edit',
           id: wallet.id,
@@ -188,7 +198,7 @@ export function WalletFormModal({
             type,
             icon,
             color,
-            initial_balance: safeInitialBalance,
+            initial_balance: newInitialBalance,
           },
         });
       } else {
@@ -200,7 +210,7 @@ export function WalletFormModal({
             type,
             icon,
             color,
-            initial_balance: safeInitialBalance,
+            initial_balance: targetBalance,
           },
         });
       }
@@ -221,7 +231,7 @@ export function WalletFormModal({
       title={isEditing ? 'Edit Dompet' : 'Tambah Dompet Baru'}
       description={
         isEditing
-          ? 'Perbarui detail, gaya kartu, atau saldo awal dompet.'
+          ? 'Perbarui detail, gaya kartu, atau saldo dompet.'
           : 'Pilih preset cepat bank/e-wallet atau atur warna sesuai gayamu.'
       }
       size="md"
@@ -236,10 +246,7 @@ export function WalletFormModal({
             type,
             icon,
             color,
-            current_balance: wallet
-              ? wallet.current_balance +
-                (previewBalance - wallet.initial_balance)
-              : previewBalance,
+            current_balance: previewBalance,
           }}
         />
 
@@ -358,14 +365,14 @@ export function WalletFormModal({
           />
 
           <CurrencyInput
-            label="Saldo Awal"
+            label="Saldo Tersedia"
             currency={currency}
-            value={initialBalance}
-            onValueChange={setInitialBalance}
+            value={availableBalance}
+            onValueChange={setAvailableBalance}
             allowNegative
             helperText={
               isEditing
-                ? 'Selisih saldo awal otomatis menyesuaikan saldo kini.'
+                ? 'Menyesuaikan saldo langsung tanpa menambah riwayat transaksi.'
                 : undefined
             }
           />

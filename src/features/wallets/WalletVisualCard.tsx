@@ -26,14 +26,12 @@ export interface WalletVisualCardData {
   icon?: string | null;
   color: string;
   current_balance: number;
-  initial_balance?: number;
   is_archived?: boolean;
 }
 
 export interface WalletVisualCardProps {
   wallet: WalletVisualCardData;
   size?: 'compact' | 'default' | 'hero';
-  showInitialBalance?: boolean;
   footer?: ReactNode;
   className?: string;
 }
@@ -83,7 +81,6 @@ function CardChipSvg({ stroke, fill }: { stroke: string; fill: string }) {
 export function WalletVisualCard({
   wallet,
   size = 'default',
-  showInitialBalance = false,
   footer,
   className = '',
 }: WalletVisualCardProps) {
@@ -266,16 +263,6 @@ export function WalletVisualCard({
           >
             {formatCurrency(wallet.current_balance, wallet.currency)}
           </p>
-
-          {showInitialBalance && wallet.initial_balance !== undefined && (
-            <p
-              className="text-[11px] font-medium font-numeric mt-1"
-              style={{ color: secondaryTextColor }}
-            >
-              Saldo awal:{' '}
-              {formatCurrency(wallet.initial_balance, wallet.currency)}
-            </p>
-          )}
         </div>
       </div>
 
